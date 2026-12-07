@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ dashboard_title }} | GarageCare</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0b1120;
+      --card: #0e1626;
+      --card-2: #131e33;
+      --border: rgba(148, 163, 184, 0.15);
+      --border-blue: rgba(96, 165, 250, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-2: #2563eb;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --bad: #f43f5e;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 80% 0%, rgba(59, 130, 246, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Top Portal Header */
+    .portal-nav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .portal-nav-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.35);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    .brand-name {
+      font-weight: 700;
+      font-size: 0.96rem;
+      letter-spacing: 0.08em;
+    }
+    .brand-sub {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .top-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .top-link {
+      padding: 7px 12px;
+      border-radius: 9px;
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .top-link:hover, .top-link.active {
+      background: var(--card-2);
+      color: #fff;
+    }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 5px 11px 5px 6px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+    .avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 0.76rem;
+      color: #fff;
+    }
+    .signout-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.83rem;
+      font-weight: 500;
+    }
+    .signout-link:hover { color: #fff; }
+
+    /* Container & Banner */
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .promo-banner {
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.24), rgba(14, 22, 38, 0.95) 55%, rgba(59, 130, 246, 0.18));
+      border: 1px solid var(--border-blue);
+      border-radius: 16px;
+      padding: 18px 22px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .eyebrow {
+      font-size: 0.72rem;
+      letter-spacing: 0.09em;
+      color: #60a5fa;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .banner-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .muted {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .banner-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .badge-live {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    /* Two-Column Portal Layout */
+    .portal-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(300px, 0.95fr);
+      gap: 22px;
+      align-items: start;
+    }
+    .right-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 76px;
+    }
+
+    /* Stats & Search Bar */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 18px;
+    }
+    .stat span { color: var(--muted); font-size: 0.78rem; }
+    .stat strong { display: block; font-size: 1.55rem; margin: 5px 0 3px; }
+    .stat small { color: var(--muted); font-size: 0.74rem; }
+
+    .search-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+    .search-row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr auto;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .input-ctrl {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    .input-ctrl:focus {
+      border-color: var(--accent);
+    }
+    .btn-search {
+      background: var(--accent-2);
+      color: #fff;
+      border: 0;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-search:hover {
+      background: var(--accent);
+    }
+
+    /* Cards, Charts & Spotlight */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      margin-bottom: 20px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+    .card-head h2 {
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+    .viz-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .chart-box {
+      position: relative;
+      height: 240px;
+      width: 100%;
+    }
+    .spotlight-box {
+      background: radial-gradient(circle at 50% 30%, rgba(59, 130, 246, 0.25), #0b1324 75%);
+      border: 1px solid var(--border-blue);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .car-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0 10px;
+    }
+    .car-glow {
+      width: 78%;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.55), transparent 72%);
+      margin-top: -6px;
+    }
+    .spec-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .spec-pill {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 9px;
+      font-size: 0.76rem;
+      color: #cbd5e1;
+    }
+
+    /* Garage & Popular Vehicle Cards */
+    .garage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .garage-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .garage-card:hover {
+      border-color: var(--border-blue);
+      transform: translateY(-1px);
+    }
+    .garage-card b { display: block; font-size: 0.96rem; margin-bottom: 4px; }
+    .garage-card small { color: var(--muted); font-size: 0.8rem; }
+
+    .popular-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .popular-item:last-child { margin-bottom: 0; }
+    .veh-thumb {
+      width: 52px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.24), rgba(15, 23, 42, 0.95));
+      border: 1px solid var(--border-blue);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .veh-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Actions & Tables */
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-action {
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .btn-action:hover { background: var(--accent-2); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+    }
+    .empty { color: var(--muted); font-size: 0.88rem; padding: 6px 0; }
+    .msg {
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+    }
+
+    /* Chatbot Widget */
+    .chat-launcher {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 40;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.45);
+    }
+    .chat-launcher:hover { transform: translateY(-1px); }
+    .chat-panel {
+      position: fixed;
+      right: 22px;
+      bottom: 76px;
+      z-index: 40;
+      width: 350px;
+      max-width: calc(100vw - 32px);
+      background: var(--card);
+      border: 1px solid var(--border-blue);
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-panel.open { display: flex; }
+    .chat-header {
+      padding: 13px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+    .chat-close {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+    .chat-close:hover { color: #fff; }
+    .chat-messages {
+      padding: 14px;
+      height: 270px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.84rem;
+    }
+    .chat-msg {
+      padding: 9px 12px;
+      border-radius: 12px;
+      line-height: 1.45;
+      white-space: pre-line;
+      max-width: 88%;
+    }
+    .chat-msg.bot {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      align-self: flex-start;
+    }
+    .chat-msg.user {
+      background: var(--accent-2);
+      color: #fff;
+      align-self: flex-end;
+    }
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .chat-input {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      outline: none;
+    }
+    .chat-input:focus { border-color: var(--accent); }
+    .chat-send {
+      background: var(--accent-2);
+      color: #fff;
+      border: 0;
+      border-radius: 9px;
+      padding: 8px 13px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    @media (max-width: 980px) {
+      .portal-grid { grid-template-columns: 1fr; }
+      .right-rail { position: static; }
+      .viz-grid { grid-template-columns: 1fr; }
+      .search-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="portal-nav">
+    <div class="portal-nav-inner">
+      <a class="brand" href="{% url 'role-dashboard' %}">
+        <span class="brand-mark">G</span>
+        <span class="brand-text">
+          <span class="brand-name">GARAGECARE</span>
+          <span class="brand-sub">Fleet &amp; Service Portal</span>
+        </span>
+      </a>
+
+      <nav class="top-links">
+        <a class="top-link active" href="{% url 'role-dashboard' %}">Overview</a>
+        <a class="top-link" href="#reminders">Reminders</a>
+        <a class="top-link" href="#vehicles">{% if owner_view %}My Vehicles{% else %}Vehicles{% endif %}</a>
+        <a class="top-link" href="#services">Services</a>
+        {% if not owner_view %}<a class="top-link" href="#parts">Parts</a>{% endif %}
+        {% if request.user.is_superuser or request.user.userprofile.role == 'admin' %}
+          <a class="top-link" href="/admin/">Admin</a>
+        {% endif %}
+      </nav>
+
+      <div class="top-right">
+        <div class="user-chip">
+          <span class="avatar">{{ request.user.username|first|upper }}</span>
+          <span>{{ request.user.username }}</span>
+        </div>
+        <a class="signout-link" href="{% url 'logout' %}">Sign out ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <section class="promo-banner">
+      <div>
+        <p class="eyebrow">
+          {% if owner_view %}OWNER REPAIR TRACKER{% elif garage_staff_view %}GARAGE WORKSPACE{% else %}SYSTEM ADMINISTRATION{% endif %}
+        </p>
+        <h1 class="banner-title">{{ dashboard_title }}</h1>
+        <p class="muted">
+          {% if owner_view %}
+            Track your vehicles, upcoming repair dates, and active maintenance reminders.
+          {% elif garage_staff_view %}
+            Register vehicles, schedule next repairs, log service visits, and track part replacements.
+          {% else %}
+            Monitor Greenline, Blueline, and Pinkline garages, repair reminders, and fleet activity.
+          {% endif %}
+        </p>
+      </div>
+      <div class="banner-right">
+        {% if garage_staff_view %}
+          <a class="btn-action" href="{% url 'vehicle-create' %}">+ Register Vehicle</a>
+          <a class="btn-action" href="{% url 'service-create' %}">+ Log Service</a>
+        {% endif %}
+        <span class="badge-live">● SYSTEM ACTIVE</span>
+      </div>
+    </section>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="msg">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="portal-grid">
+      <!-- Main Left Column -->
+      <main>
+        <section class="stats">
+          <div class="stat">
+            <span>Vehicles</span>
+            <strong>{{ vehicle_count|default:0 }}</strong>
+            <small>{% if owner_view %}Your vehicles{% else %}Active scope{% endif %}</small>
+          </div>
+          <div class="stat">
+            <span>Repair Reminders</span>
+            <strong>{{ reminder_count|default:0 }}</strong>
+            <small>Due soon or overdue</small>
+          </div>
+          <div class="stat">
+            <span>Service Records</span>
+            <strong>{{ service_count|default:0 }}</strong>
+            <small>Logged visits</small>
+          </div>
+          {% if garages %}
+            <div class="stat">
+              <span>Active Garages</span>
+              <strong>{{ garages.count }}</strong>
+              <small>Greenline · Blueline · Pinkline</small>
+            </div>
+          {% endif %}
+        </section>
+
+        <section class="search-card">
+          <div class="card-head" style="margin-bottom:4px;">
+            <h2>Quick Filter Vehicles &amp; Plates</h2>
+            <span class="muted" id="filterCount"></span>
+          </div>
+          <p class="muted">Filter rows in the Vehicles &amp; Repair Schedule table by plate, owner, model, or garage.</p>
+          <div class="search-row">
+            <input class="input-ctrl" id="quickSearch" type="text" placeholder="Search plate, make, model, or owner...">
+            <select class="input-ctrl" id="statusFilter">
+              <option value="">All Statuses</option>
+              <option value="due">Due / Overdue</option>
+              <option value="scheduled">Scheduled / Active</option>
+              <option value="not scheduled">Not Scheduled</option>
+            </select>
+            <button class="btn-search" id="resetFilter" type="button">Reset</button>
+          </div>
+        </section>
+
+        {% if not owner_view and chart_data_json %}
+          <section class="viz-grid">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-head">
+                <h2>{% if garages %}Fleet &amp; Service Activity{% else %}{{ garage.name }} Activity{% endif %}</h2>
+              </div>
+              <div class="chart-box"><canvas id="barChart"></canvas></div>
+            </div>
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-head"><h2>Reminder Status</h2></div>
+              <div class="chart-box"><canvas id="donutChart"></canvas></div>
+            </div>
+          </section>
+        {% endif %}
+
+        {% if garages and not owner_view %}
+          <section class="card">
+            <div class="card-head"><h2>Partner Garages ({{ garages.count }})</h2></div>
+            <div class="garage-grid">
+              {% for garage in garages %}
+                <div class="garage-card">
+                  <b>{{ garage.name }}</b>
+                  <small>{{ garage.address|default:"Official GarageCare service line" }}</small>
+                </div>
+              {% endfor %}
+            </div>
+          </section>
+        {% endif %}
+
+        <section class="card" id="reminders">
+          <div class="card-head"><h2>When to Repair — Active Reminders</h2></div>
+          {% if reminders %}
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Reminder</th>
+                    <th>Vehicle</th>
+                    <th>Due Date</th>
+                    <th>Due Odometer</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for r in reminders %}
+                    <tr>
+                      <td><span class="status-pill">{{ r.status }}</span></td>
+                      <td>{{ r.title }}</td>
+                      <td>{{ r.vehicle.license_plate }}</td>
+                      <td>{{ r.due_date|date:"d M Y"|default:"—" }}</td>
+                      <td>{% if r.due_km %}{{ r.due_km }} km{% else %}—{% endif %}</td>
+                      <td>{{ r.notes|default:"—" }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="empty">No repair reminders set yet. Add a next service date or odometer target on a vehicle or part replacement.</p>
+          {% endif %}
+        </section>
+
+        <section class="card" id="vehicles">
+          <div class="card-head"><h2>{% if owner_view %}My Vehicles{% else %}Vehicles &amp; Repair Schedule{% endif %}</h2></div>
+          {% if vehicles %}
+            <div class="table-wrap">
+              <table id="vehiclesTable">
+                <thead>
+                  <tr>
+                    <th>Vehicle</th>
+                    <th>Plate</th>
+                    <th>Owner</th>
+                    <th>Garage</th>
+                    <th>Next Repair</th>
+                    <th>Status</th>
+                    {% if garage_staff_view %}<th>Action</th>{% endif %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for vehicle in vehicles %}
+                    <tr data-status="{{ vehicle.reminder_status|default:'Not Scheduled'|lower }}">
+                      <td>
+                        <div class="veh-cell">
+                          <span class="veh-thumb">
+                            <svg viewBox="0 0 64 28" width="36" height="16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M6 19 C7 14, 11 12, 17 11 L24 6 C28 4, 40 4, 45 6 L52 11 C58 12, 61 14, 62 19 L62 22 L6 22 Z" fill="#3b82f6" stroke="#93c5fd" stroke-width="1.2"/>
+                              <circle cx="18" cy="22" r="4.5" fill="#070b14" stroke="#93c5fd" stroke-width="1.5"/>
+                              <circle cx="48" cy="22" r="4.5" fill="#070b14" stroke="#93c5fd" stroke-width="1.5"/>
+                            </svg>
+                          </span>
+                          <span>{{ vehicle.make }} {{ vehicle.model }}</span>
+                        </div>
+                      </td>
+                      <td>{{ vehicle.license_plate }}</td>
+                      <td>{{ vehicle.owner_name }}</td>
+                      <td>{{ vehicle.garage.name|default:"—" }}</td>
+                      <td>{{ vehicle.next_service_date|date:"d M Y"|default:"Not set" }}</td>
+                      <td><span class="status-pill">{{ vehicle.reminder_status|default:"Not Scheduled" }}</span></td>
+                      {% if garage_staff_view %}
+                        <td>
+                          <a href="{% url 'vehicle-reminder' vehicle.pk %}" style="color:#60a5fa;text-decoration:none;font-weight:600;">
+                            Set Reminder
+                          </a>
+                        </td>
+                      {% endif %}
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="empty">No vehicles found yet.</p>
+          {% endif %}
+        </section>
+
+        <section class="card" id="services">
+          <div class="card-head"><h2>Service &amp; Repair History</h2></div>
+          {% if services %}
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Vehicle</th>
+                    <th>Category</th>
+                    <th>Notes</th>
+                    <th>Cost</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in services %}
+                    <tr>
+                      <td>{{ item.service_date|date:"d M Y" }}</td>
+                      <td>{{ item.vehicle.license_plate }}</td>
+                      <td>{{ item.category|default:"General" }}</td>
+                      <td>{{ item.notes|default:"—" }}</td>
+                      <td>₹{{ item.total_cost }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="empty">No service records logged yet.</p>
+          {% endif %}
+        </section>
+
+        {% if not owner_view %}
+          <section class="card" id="parts">
+            <div class="card-head"><h2>Part Replacement History</h2></div>
+            {% if replacements %}
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Part</th>
+                      <th>Vehicle</th>
+                      <th>Garage</th>
+                      <th>Next Replacement</th>
+                      <th>Cost</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for item in replacements %}
+                      <tr>
+                        <td>{{ item.part_name }}</td>
+                        <td>{{ item.vehicle.license_plate }}</td>
+                        <td>{{ item.garage.name|default:"—" }}</td>
+                        <td>{{ item.next_replacement_date|date:"d M Y"|default:"Not set" }}</td>
+                        <td>₹{{ item.cost }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="empty">No part replacements recorded yet.</p>
+            {% endif %}
+          </section>
+        {% endif %}
+      </main>
+
+      <!-- Right Spotlight Rail -->
+      <aside class="right-rail">
+        {% if owner_view %}
+          {% with v=vehicles.0 %}
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-head"><h2>Active Vehicle Spotlight</h2></div>
+              <div class="spotlight-box">
+                <div class="car-stage">
+                  {% if v and 'bike' in v.model|lower or v and 'duke' in v.model|lower or v and 'r15' in v.model|lower or v and 'agusta' in v.make|lower or v and 'yamaha' in v.make|lower or v and 'ktm' in v.make|lower or v and 'royal' in v.make|lower %}
+                    <svg viewBox="0 0 420 170" width="100%" style="max-width:300px;" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <defs>
+                        <linearGradient id="bikeBody" x1="80" y1="40" x2="340" y2="130" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stop-color="#60a5fa"/>
+                          <stop offset="55%" stop-color="#2563eb"/>
+                          <stop offset="100%" stop-color="#1e3a8a"/>
+                        </linearGradient>
+                      </defs>
+                      <circle cx="112" cy="126" r="32" fill="#090d16" stroke="#64748b" stroke-width="3.5"/>
+                      <circle cx="112" cy="126" r="18" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
+                      <circle cx="312" cy="126" r="32" fill="#090d16" stroke="#64748b" stroke-width="3.5"/>
+                      <circle cx="312" cy="126" r="18" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
+                      <path d="M112 126 L168 92 L226 92 L272 62 L312 126" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+                      <path d="M92 78 L152 84 L188 64 C212 54, 246 56, 272 72 L292 86 L248 104 L168 102 Z" fill="url(#bikeBody)" stroke="#93c5fd" stroke-width="1.5"/>
+                      <rect x="288" y="74" width="14" height="6" rx="3" fill="#e0f2fe"/>
+                      <rect x="88" y="75" width="12" height="5" rx="2.5" fill="#f43f5e"/>
+                    </svg>
+                  {% elif v and 'suv' in v.model|lower or v and 'innova' in v.model|lower or v and 'fortuner' in v.model|lower or v and 'creta' in v.model|lower or v and 'thar' in v.model|lower or v and 'van' in v.model|lower %}
+                    <svg viewBox="0 0 420 170" width="100%" style="max-width:300px;" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <defs>
+                        <linearGradient id="suvBody" x1="40" y1="25" x2="380" y2="140" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stop-color="#60a5fa"/>
+                          <stop offset="50%" stop-color="#2563eb"/>
+                          <stop offset="100%" stop-color="#1e3a8a"/>
+                        </linearGradient>
+                      </defs>
+                      <path d="M48 112 L54 62 C58 46, 72 40, 96 40 L254 40 C274 40, 292 50, 310 72 L364 82 C378 86, 384 96, 384 114 L384 128 C384 134, 378 138, 370 138 L56 138 C48 138, 44 132, 48 112 Z" fill="url(#suvBody)" stroke="#93c5fd" stroke-width="1.5"/>
+                      <path d="M74 72 L80 48 L248 48 L286 72 Z" fill="#0f172a"/>
+                      <circle cx="116" cy="134" r="28" fill="#090d16" stroke="#64748b" stroke-width="3.5"/>
+                      <circle cx="116" cy="134" r="14" fill="#1e293b" stroke="#93c5fd" stroke-width="2"/>
+                      <circle cx="316" cy="134" r="28" fill="#090d16" stroke="#64748b" stroke-width="3.5"/>
+                      <circle cx="316" cy="134" r="14" fill="#1e293b" stroke="#93c5fd" stroke-width="2"/>
+                    </svg>
+                  {% else %}
+                    <svg viewBox="0 0 420 170" width="100%" style="max-width:300px;" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <defs>
+                        <linearGradient id="carBody" x1="40" y1="30" x2="380" y2="140" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stop-color="#60a5fa"/>
+                          <stop offset="48%" stop-color="#2563eb"/>
+                          <stop offset="100%" stop-color="#1e3a8a"/>
+                        </linearGradient>
+                        <linearGradient id="glass" x1="120" y1="35" x2="290" y2="85" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stop-color="#0f172a"/>
+                          <stop offset="100%" stop-color="#1e293b"/>
+                        </linearGradient>
+                      </defs>
+                      <path d="M52 114 C55 92, 74 82, 108 78 L152 44 C172 34, 245 34, 274 46 L318 76 C356 80, 378 90, 382 112 L382 126 C382 132, 376 136, 368 136 L58 136 C50 136, 46 130, 52 114 Z" fill="url(#carBody)" stroke="#93c5fd" stroke-width="1.5"/>
+                      <path d="M122 76 L158 49 C176 41, 240 41, 266 50 L300 76 Z" fill="url(#glass)"/>
+                      <circle cx="118" cy="134" r="26" fill="#090d16" stroke="#64748b" stroke-width="3"/>
+                      <circle cx="118" cy="134" r="13" fill="#1e293b" stroke="#93c5fd" stroke-width="2"/>
+                      <circle cx="312" cy="134" r="26" fill="#090d16" stroke="#64748b" stroke-width="3"/>
+                      <circle cx="312" cy="134" r="13" fill="#1e293b" stroke="#93c5fd" stroke-width="2"/>
+                      <rect x="358" y="96" width="18" height="7" rx="3.5" fill="#e0f2fe"/>
+                      <rect x="52" y="96" width="14" height="7" rx="3.5" fill="#f43f5e"/>
+                    </svg>
+                  {% endif %}
+                  <div class="car-glow"></div>
+                </div>
+              </div>
+              {% if v %}
+                <h3 style="font-size:1.15rem;margin-bottom:4px;">{{ v.make }} {{ v.model }}</h3>
+                <p class="muted">{{ v.garage.name|default:"GarageCare" }} · <strong style="color:#60a5fa;">{{ v.license_plate }}</strong></p>
+                <div class="spec-pills">
+                  <span class="spec-pill">{{ v.current_mileage_km|default:"0" }} km</span>
+                  <span class="spec-pill">Next: {{ v.next_service_date|date:"d M Y"|default:"Not set" }}</span>
+                  <span class="spec-pill">{{ v.reminder_status|default:"Active" }}</span>
+                </div>
+              {% else %}
+                <h3 style="font-size:1.1rem;margin-bottom:4px;">No Vehicle Linked Yet</h3>
+                <p class="muted">Ask garage staff to link your plate to view live service milestones.</p>
+              {% endif %}
+            </div>
+          {% endwith %}
+        {% endif %}
+
+        {% if garage_staff_view %}
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-head"><h2>Quick Actions</h2></div>
+            <div class="actions">
+              <a class="btn-action" href="{% url 'vehicle-create' %}">+ Register Vehicle</a>
+              <a class="btn-action" href="{% url 'service-create' %}">+ Record Service</a>
+              <a class="btn-action" href="{% url 'replacement-create' %}">+ Part Replacement</a>
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-head"><h2>Tracked Vehicles</h2></div>
+          {% if vehicles %}
+            {% for item in vehicles|slice:":5" %}
+              <div class="popular-item">
+                <span class="veh-thumb">
+                  <svg viewBox="0 0 64 28" width="38" height="18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M6 19 C7 14, 11 12, 17 11 L24 6 C28 4, 40 4, 45 6 L52 11 C58 12, 61 14, 62 19 L62 22 L6 22 Z" fill="#3b82f6" stroke="#93c5fd" stroke-width="1.2"/>
+                    <circle cx="18" cy="22" r="4.5" fill="#070b14" stroke="#93c5fd" stroke-width="1.5"/>
+                    <circle cx="48" cy="22" r="4.5" fill="#070b14" stroke="#93c5fd" stroke-width="1.5"/>
+                  </svg>
+                </span>
+                <div>
+                  <div style="font-size:0.88rem;font-weight:600;">{{ item.make }} {{ item.model }}</div>
+                  <div class="muted" style="font-size:0.78rem;">{{ item.license_plate }} · {{ item.garage.name|default:"GarageCare" }}</div>
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="empty">No vehicles tracked yet.</p>
+          {% endif %}
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- GarageCare Help Chatbot -->
+  <button class="chat-launcher" id="chatToggle" type="button">💬 GarageCare Help</button>
+  <div class="chat-panel" id="chatPanel" aria-live="polite">
+    <div class="chat-header">
+      <span>GarageCare Assistant</span>
+      <button class="chat-close" id="chatClose" type="button" aria-label="Close chat">×</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-msg bot">Hi {{ request.user.username }}! Ask me about vehicles, reminders, service records, part replacements, or expenses.</div>
+    </div>
+    <form class="chat-form" id="chatForm">
+      <input class="chat-input" id="chatInput" type="text" placeholder="Ask about vehicles or reminders..." autocomplete="off">
+      <button class="chat-send" type="submit">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const searchInput = document.getElementById('quickSearch');
+    const statusSelect = document.getElementById('statusFilter');
+    const resetBtn = document.getElementById('resetFilter');
+    const filterCount = document.getElementById('filterCount');
+    const rows = Array.from(document.querySelectorAll('#vehiclesTable tbody tr'));
+
+    function applyVehicleFilter() {
+      if (!rows.length) return;
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      const st = (statusSelect?.value || '').trim().toLowerCase();
+      let visible = 0;
+
+      rows.forEach((row) => {
+        const textMatch = !q || row.innerText.toLowerCase().includes(q);
+        const rowStatus = (row.dataset.status || '').toLowerCase();
+        let statusMatch = true;
+
+        if (st === 'due') {
+          statusMatch = rowStatus.includes('due') || rowStatus.includes('overdue');
+        } else if (st === 'scheduled') {
+          statusMatch = rowStatus.includes('upcoming') || rowStatus.includes('scheduled') || rowStatus.includes('active');
+        } else if (st) {
+          statusMatch = rowStatus.includes(st);
+        }
+
+        const show = textMatch && statusMatch;
+        row.style.display = show ? '' : 'none';
+        if (show) visible += 1;
+      });
+
+      if (filterCount) {
+        filterCount.textContent = `Showing ${visible} of ${rows.length}`;
+      }
+    }
+
+    searchInput?.addEventListener('input', applyVehicleFilter);
+    statusSelect?.addEventListener('change', applyVehicleFilter);
+    resetBtn?.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      if (statusSelect) statusSelect.value = '';
+      applyVehicleFilter();
+    });
+    applyVehicleFilter();
+
+    // Charts
+    {% if not owner_view and chart_data_json %}
+      const rawChartData = JSON.parse('{{ chart_data_json|escapejs }}');
+      const barCtx = document.getElementById('barChart');
+      const donutCtx = document.getElementById('donutChart');
+
+      if (barCtx && typeof Chart !== 'undefined') {
+        new Chart(barCtx, {
+          type: 'bar',
+          data: {
+            labels: rawChartData.bar_labels || [],
+            datasets: [
+              {
+                label: 'Vehicles',
+                data: rawChartData.bar_vehicles || [],
+                backgroundColor: '#3b82f6',
+                borderRadius: 6,
+                barPercentage: 0.72,
+                categoryPercentage: 0.62
+              },
+              {
+                label: 'Services',
+                data: rawChartData.bar_services || [],
+                backgroundColor: '#8b5cf6',
+                borderRadius: 6,
+                barPercentage: 0.72,
+                categoryPercentage: 0.62
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                position: 'top',
+                labels: { color: '#e2e8f0', usePointStyle: true, padding: 14 }
+              },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                titleColor: '#f8fafc',
+                bodyColor: '#e2e8f0',
+                borderColor: '#334155',
+                borderWidth: 1
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: '#cbd5e1', maxRotation: 0, autoSkip: false }
+              },
+              y: {
+                beginAtZero: true,
+                grid: { color: 'rgba(148, 163, 184, 0.12)' },
+                ticks: { color: '#94a3b8', stepSize: 1, precision: 0 }
+              }
+            }
+          }
+        });
+      }
+
+      if (donutCtx && typeof Chart !== 'undefined') {
+        const donutVals = rawChartData.donut_values || [0, 0, 0];
+        const hasDonutData = donutVals.some((n) => Number(n) > 0);
+        new Chart(donutCtx, {
+          type: 'doughnut',
+          data: {
+            labels: hasDonutData ? (rawChartData.donut_labels || ['Overdue', 'Due Soon', 'Upcoming']) : ['No Active Reminders'],
+            datasets: [{
+              data: hasDonutData ? donutVals : [1],
+              backgroundColor: hasDonutData ? ['#f43f5e', '#f59e0b', '#10b981'] : ['#1e293b'],
+              borderColor: '#0e1626',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '66%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: '#cbd5e1', usePointStyle: true, padding: 12 }
+              },
+              tooltip: {
+                enabled: hasDonutData,
+                backgroundColor: '#0f172a',
+                titleColor: '#f8fafc',
+                bodyColor: '#e2e8f0',
+                borderColor: '#334155',
+                borderWidth: 1
+              }
+            }
+          }
+        });
+      }
+    {% endif %}
+
+    // Chatbot Widget
+    function getCookie(name) {
+      const value = `; ${document.cookie}`;
+      const parts = value.split(`; ${name}=`);
+      if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
+      return '';
+    }
+
+    const chatToggle = document.getElementById('chatToggle');
+    const chatPanel = document.getElementById('chatPanel');
+    const chatClose = document.getElementById('chatClose');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const chatMessages = document.getElementById('chatMessages');
+
+    function appendChat(text, sender) {
+      if (!chatMessages) return;
+      const div = document.createElement('div');
+      div.className = `chat-msg ${sender}`;
+      div.textContent = text;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    chatToggle?.addEventListener('click', () => {
+      chatPanel?.classList.toggle('open');
+      chatInput?.focus();
+    });
+    chatClose?.addEventListener('click', () => chatPanel?.classList.remove('open'));
+
+    chatForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = (chatInput?.value || '').trim();
+      if (!message) return;
+      appendChat(message, 'user');
+      chatInput.value = '';
+
+      try {
+        const res = await fetch("{% url 'garage-chatbot-api' %}", {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+          },
+          body: JSON.stringify({ message })
+        });
+        const data = await res.json();
+        appendChat(data.reply || 'No response received.', 'bot');
+      } catch (err) {
+        appendChat('Could not reach GarageCare Assistant right now.', 'bot');
+      }
+    });
+  </script>
+</body>
+</html>

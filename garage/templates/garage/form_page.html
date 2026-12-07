@@ -1,0 +1,49 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ page_title }} | GarageCare</title>
+<link rel="stylesheet" href="{% static 'garage/garagecare.css' %}">
+<style>
+.form-card{max-width:760px;margin:34px auto;background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:28px;color:#172033}
+.form-card h1{margin:0 0 8px}.form-card .help{color:#667085;margin-bottom:24px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.form-grid p{margin:0;display:flex;flex-direction:column;gap:7px}
+.form-grid p:has(textarea){grid-column:1/-1}
+.form-grid label{font-weight:600;font-size:14px}
+.form-grid input,.form-grid select,.form-grid textarea{width:100%;box-sizing:border-box;padding:12px;border:1px solid #ccd2dc;border-radius:8px;font:inherit}
+.form-grid .helptext{font-size:12px;color:#667085}
+.form-actions{display:flex;gap:12px;margin-top:24px;align-items:center}
+.primary-action{border:0;border-radius:8px;background:#3446a5;color:white;padding:12px 20px;font-weight:700;cursor:pointer}
+.back-link{color:#3446a5;text-decoration:none}
+.errorlist{color:#b42318}
+@media(max-width:620px){.form-grid{grid-template-columns:1fr}.form-card{margin:18px 10px;padding:20px}}
+</style>
+</head>
+<body class="app-page">
+<main class="main-content">
+<header class="topbar"><a href="{% url 'garage-dashboard' %}" class="back-link">← Back to workspace</a><a href="{% url 'logout' %}" class="logout-link">Sign out ↗</a></header>
+<section class="form-card">
+<h1>{{ page_title }}</h1><p class="help">{{ page_description }}</p>
+{% if messages %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endif %}
+<form method="post">
+{% csrf_token %}
+{% if form.non_field_errors %}{{ form.non_field_errors }}{% endif %}
+<div class="form-grid">
+{% for field in form %}
+<p>
+<label for="{{ field.id_for_label }}">{{ field.label }}</label>
+{{ field }}
+{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+{% for error in field.errors %}<span class="errorlist">{{ error }}</span>{% endfor %}
+</p>
+{% endfor %}
+</div>
+<div class="form-actions"><button class="primary-action" type="submit">Save</button><a class="back-link" href="{% url 'garage-dashboard' %}">Cancel</a></div>
+</form>
+</section>
+</main>
+</body>
+</html>

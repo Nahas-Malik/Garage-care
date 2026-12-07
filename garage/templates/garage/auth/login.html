@@ -1,0 +1,226 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GarageCare | Vehicle Care & Repair Reminders</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1626;
+      --panel-2: #131e33;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-2: #10b981;
+      --danger: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top left, rgba(59,130,246,0.16), transparent 40%),
+                  radial-gradient(circle at bottom right, rgba(16,185,129,0.10), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .shell {
+      width: 100%;
+      max-width: 1060px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.55);
+    }
+    .hero {
+      padding: 44px;
+      background: linear-gradient(160deg, rgba(59,130,246,0.12), rgba(14,22,38,0.95));
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      font-size: 0.95rem;
+    }
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #fff;
+    }
+    .hero h1 {
+      font-size: 2.15rem;
+      line-height: 1.15;
+      margin-top: 18px;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+    .hero p {
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.98rem;
+    }
+    .features {
+      display: grid;
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .feat {
+      background: rgba(19, 30, 51, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .feat b { display: block; font-size: 0.92rem; margin-bottom: 3px; }
+    .feat span { color: var(--muted); font-size: 0.84rem; }
+    .lines {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .pill {
+      font-size: 0.78rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .auth-box {
+      padding: 44px 38px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .auth-box h2 { font-size: 1.55rem; margin-bottom: 6px; }
+    .auth-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .field input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--accent); }
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .error-msg {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+    }
+    .auth-foot {
+      margin-top: 20px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .auth-foot a { color: #60a5fa; text-decoration: none; font-weight: 600; }
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; }
+      .hero { border-right: 0; border-bottom: 1px solid var(--border); padding: 28px; }
+      .auth-box { padding: 32px 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div>
+        <div class="brand"><span class="brand-badge">G</span> GARAGECARE</div>
+        <h1>Smart vehicle tracking &amp; repair reminders.</h1>
+        <p>Keep every vehicle's repair history, upcoming service dates, and maintenance reminders organized across three dedicated service lines.</p>
+        <div class="features">
+          <div class="feat">
+            <b>When to Repair &amp; Timely Reminders</b>
+            <span>Track upcoming repair dates, odometer milestones, and due/overdue alerts before breakdowns happen.</span>
+          </div>
+          <div class="feat">
+            <b>Complete Vehicle &amp; Part Records</b>
+            <span>View vehicle profiles, completed repair logs, and replaced parts in one clear place.</span>
+          </div>
+        </div>
+      </div>
+      <div class="lines">
+        <span class="pill">● Greenline</span>
+        <span class="pill">● Blueline</span>
+        <span class="pill">● Pinkline</span>
+      </div>
+    </section>
+
+    <section class="auth-box">
+      <h2>Welcome back</h2>
+      <p class="auth-sub">Sign in to access your Admin, Garage, or Vehicle Owner workspace.</p>
+
+      {% if form.errors %}
+        <div class="error-msg">Invalid username/email or password. Please check your credentials and try again.</div>
+      {% endif %}
+
+      <form method="post" action="">
+        {% csrf_token %}
+        <div class="field">
+          <label for="id_username">Username or Email</label>
+          {{ form.username }}
+        </div>
+        <div class="field">
+          <label for="id_password">Password</label>
+          {{ form.password }}
+        </div>
+        <button type="submit" class="btn">Sign In</button>
+      </form>
+
+      <div class="auth-foot">
+        New vehicle owner? <a href="{% url 'signup' %}">Create an account</a>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

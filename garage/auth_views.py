@@ -1,0 +1,335 @@
+import json
+from datetime import date, timedelta
+from django.contrib import messages
+from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import LoginView
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
+from .forms import (
+    GarageCareLoginForm, OwnerSignUpForm, VehicleForm,
+    ServiceRecordForm, PartReplacementForm, VehicleReminderForm,
+)
+from .models import Garage, UserProfile, Vehicle, PartReplacement, ServiceRecord
+
+THREE_GARAGES = ['Greenline', 'Blueline', 'Pinkline']
+
+
+def _ensure_three_garages():
+    if Garage.objects.exists():
+        return Garage.objects.all().order_by('id')
+    for name in THREE_GARAGES:
+        Garage.objects.get_or_create(name=name)
+    return Garage.objects.all().order_by('id')
+
+
+def _normalize_garage_label(name):
+    cleaned = (name or '').strip()
+    if cleaned.lower().endswith(' garage'):
+        cleaned = cleaned[:-7].strip()
+    return cleaned.title() if cleaned else 'Garage'
+
+
+def _build_reminders(vehicles, replacements):
+    today = date.today()
+    soon_cutoff = today + timedelta(days=7)
+    reminders = []
+
+    for v in vehicles:
+        next_date = getattr(v, 'next_service_date', None)
+        next_km = getattr(v, 'next_service_km', None)
+        cur_km = getattr(v, 'current_mileage_km', None)
+
+        status = None
+        if next_date:
+            if next_date < today:
+                status = 'Overdue'
+            elif next_date <= soon_cutoff:
+                status = 'Due Soon'
+            else:
+                status = 'Upcoming'
+        elif next_km and cur_km is not None:
+            if cur_km >= next_km:
+                status = 'Overdue'
+            elif (next_km - cur_km) <= 500:
+                status = 'Due Soon'
+            else:
+                status = 'Upcoming'
+
+        if status:
+            reminders.append({
+                'type': 'Repair / Service',
+                'vehicle': v,
+                'title': f'Repair due for {v.license_plate}',
+                'due_date': next_date,
+                'due_km': next_km,
+                'notes': getattr(v, 'repair_notes', '') or 'Scheduled vehicle maintenance',
+                'status': status,
+            })
+
+    for rep in replacements:
+        if rep.next_replacement_date:
+            if rep.next_replacement_date < today:
+                status = 'Overdue'
+            elif rep.next_replacement_date <= soon_cutoff:
+                status = 'Due Soon'
+            else:
+                status = 'Upcoming'
+
+            reminders.append({
+                'type': 'Part Replacement',
+                'vehicle': rep.vehicle,
+                'title': f'{rep.part_name} ({rep.vehicle.license_plate})',
+                'due_date': rep.next_replacement_date,
+                'due_km': rep.mileage_km,
+                'notes': rep.notes or 'Part replacement schedule',
+                'status': status,
+            })
+
+    order = {'Overdue': 0, 'Due Soon': 1, 'Upcoming': 2}
+    reminders.sort(key=lambda r: (order.get(r['status'], 9), r['due_date'] or date.max))
+    return reminders
+
+
+class GarageCareLoginView(LoginView):
+    template_name = 'garage/auth/login.html'
+    authentication_form = GarageCareLoginForm
+    redirect_authenticated_user = True
+
+    def get_success_url(self):
+        return reverse_lazy('role-dashboard')
+
+
+def signup_view(request):
+    if request.user.is_authenticated:
+        return redirect('role-dashboard')
+    form = OwnerSignUpForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        user = form.save()
+        login(request, user)
+        messages.success(request, 'Your vehicle owner account has been created.')
+        return redirect('role-dashboard')
+    return render(request, 'garage/auth/signup.html', {'form': form})
+
+
+def _is_garage_staff(user):
+    profile = getattr(user, 'userprofile', None)
+    return bool(profile and profile.role == UserProfile.ROLE_GARAGE and profile.garage)
+
+
+def _garage_staff_required(view_func):
+    @login_required
+    def wrapped(request, *args, **kwargs):
+        if not _is_garage_staff(request.user):
+            messages.error(request, 'This action is available only to assigned garage staff.')
+            return redirect('role-dashboard')
+        return view_func(request, *args, **kwargs)
+    return wrapped
+
+
+@login_required
+def role_dashboard(request):
+    _ensure_three_garages()
+    user = request.user
+    if user.is_superuser:
+        return redirect('admin-dashboard')
+    profile = getattr(user, 'userprofile', None)
+    if profile and profile.role == UserProfile.ROLE_OWNER:
+        return redirect('owner-dashboard')
+    if profile and profile.role == UserProfile.ROLE_ADMIN:
+        return redirect('admin-dashboard')
+    return redirect('garage-dashboard')
+
+
+@login_required
+def admin_dashboard(request):
+    if not request.user.is_superuser and not (
+        hasattr(request.user, 'userprofile') and request.user.userprofile.role == UserProfile.ROLE_ADMIN
+    ):
+        return redirect('role-dashboard')
+
+    garages = _ensure_three_garages()
+    vehicles = Vehicle.objects.all().select_related('garage', 'owner').order_by('-id')
+    replacements = PartReplacement.objects.all().select_related('vehicle', 'garage')
+    services = ServiceRecord.objects.all().select_related('vehicle', 'category')
+    reminders = _build_reminders(vehicles, replacements)
+
+    grouped_bars = {}
+    for g in garages:
+        label = _normalize_garage_label(g.name)
+        v_cnt = vehicles.filter(garage=g).count()
+        s_cnt = services.filter(Q(garage=g) | Q(vehicle__garage=g)).distinct().count()
+        if label not in grouped_bars:
+            grouped_bars[label] = {'vehicles': 0, 'services': 0}
+        grouped_bars[label]['vehicles'] += v_cnt
+        grouped_bars[label]['services'] += s_cnt
+
+    garage_names = list(grouped_bars.keys())
+    garage_vehicle_counts = [grouped_bars[k]['vehicles'] for k in garage_names]
+    garage_service_counts = [grouped_bars[k]['services'] for k in garage_names]
+    status_counts = [
+        len([r for r in reminders if r['status'] == 'Overdue']),
+        len([r for r in reminders if r['status'] == 'Due Soon']),
+        len([r for r in reminders if r['status'] == 'Upcoming']),
+    ]
+    chart_data_json = json.dumps({
+        'bar_labels': garage_names,
+        'bar_vehicles': garage_vehicle_counts,
+        'bar_services': garage_service_counts,
+        'donut_labels': ['Overdue', 'Due Soon', 'Upcoming'],
+        'donut_values': status_counts,
+    })
+
+    context = {
+        'dashboard_title': 'Admin overview',
+        'garages': garages,
+        'vehicle_count': vehicles.count(),
+        'part_count': replacements.count(),
+        'service_count': services.count(),
+        'reminder_count': len([r for r in reminders if r['status'] in ('Overdue', 'Due Soon')]),
+        'vehicles': vehicles[:8],
+        'replacements': replacements[:8],
+        'services': services.order_by('-service_date')[:20],
+        'reminders': reminders[:15],
+        'chart_data_json': chart_data_json,
+    }
+    return render(request, 'garage/role_dashboard.html', context)
+
+
+@login_required
+def garage_dashboard(request):
+    if not _is_garage_staff(request.user):
+        return redirect('role-dashboard')
+    _ensure_three_garages()
+    garage = request.user.userprofile.garage
+    vehicles = Vehicle.objects.filter(garage=garage).select_related('owner').order_by('-id')
+    replacements = PartReplacement.objects.filter(
+        Q(garage=garage) | Q(vehicle__garage=garage)
+    ).distinct().select_related('vehicle', 'garage')
+    services = ServiceRecord.objects.filter(
+        Q(garage=garage) | Q(vehicle__garage=garage)
+    ).distinct().select_related('vehicle', 'category').order_by('-service_date')
+    reminders = _build_reminders(vehicles, replacements)
+
+    status_counts = [
+        len([r for r in reminders if r['status'] == 'Overdue']),
+        len([r for r in reminders if r['status'] == 'Due Soon']),
+        len([r for r in reminders if r['status'] == 'Upcoming']),
+    ]
+    chart_data_json = json.dumps({
+        'bar_labels': ['Vehicles', 'Services', 'Parts', 'Reminders'],
+        'bar_vehicles': [vehicles.count(), services.count(), replacements.count(), len(reminders)],
+        'bar_services': [0, 0, 0, 0],
+        'donut_labels': ['Overdue', 'Due Soon', 'Upcoming'],
+        'donut_values': status_counts,
+    })
+
+    return render(request, 'garage/role_dashboard.html', {
+        'dashboard_title': f'{garage.name} workspace',
+        'garage': garage,
+        'vehicle_count': vehicles.count(),
+        'part_count': replacements.count(),
+        'service_count': services.count(),
+        'reminder_count': len([r for r in reminders if r['status'] in ('Overdue', 'Due Soon')]),
+        'vehicles': vehicles[:20],
+        'replacements': replacements[:20],
+        'services': services[:20],
+        'reminders': reminders[:20],
+        'garage_staff_view': True,
+        'chart_data_json': chart_data_json,
+    })
+
+
+@login_required
+def owner_dashboard(request):
+    profile = getattr(request.user, 'userprofile', None)
+    if not profile or profile.role != UserProfile.ROLE_OWNER:
+        return redirect('role-dashboard')
+    _ensure_three_garages()
+    vehicles = Vehicle.objects.filter(owner=request.user).select_related('garage')
+    replacements = PartReplacement.objects.filter(vehicle__owner=request.user).select_related('vehicle', 'garage')
+    services = ServiceRecord.objects.filter(vehicle__owner=request.user).select_related('vehicle', 'garage', 'category')
+    reminders = _build_reminders(vehicles, replacements)
+
+    return render(request, 'garage/role_dashboard.html', {
+        'dashboard_title': 'My vehicles',
+        'vehicle_count': vehicles.count(),
+        'part_count': replacements.count(),
+        'service_count': services.count(),
+        'reminder_count': len([r for r in reminders if r['status'] in ('Overdue', 'Due Soon')]),
+        'vehicles': vehicles,
+        'replacements': replacements[:30],
+        'services': services.order_by('-service_date')[:30],
+        'reminders': reminders[:30],
+        'owner_view': True,
+    })
+
+
+@_garage_staff_required
+def vehicle_create(request):
+    garage = request.user.userprofile.garage
+    form = VehicleForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        vehicle = form.save(commit=False)
+        vehicle.garage = garage
+        vehicle.save()
+        messages.success(request, f'{vehicle.license_plate} was registered to {garage.name}.')
+        return redirect('garage-dashboard')
+    return render(request, 'garage/form_page.html', {
+        'form': form, 'page_title': 'Register vehicle',
+        'page_description': f'Add a vehicle to {garage.name}.',
+    })
+
+
+@_garage_staff_required
+def service_create(request):
+    garage = request.user.userprofile.garage
+    form = ServiceRecordForm(request.POST or None, garage=garage)
+    if request.method == 'POST' and form.is_valid():
+        service = form.save(commit=False)
+        service.garage = garage
+        service.save()
+        messages.success(request, 'Service record saved.')
+        return redirect('garage-dashboard')
+    return render(request, 'garage/form_page.html', {
+        'form': form, 'page_title': 'Record service',
+        'page_description': 'Record completed work and service costs.',
+    })
+
+
+@_garage_staff_required
+def replacement_create(request):
+    garage = request.user.userprofile.garage
+    form = PartReplacementForm(request.POST or None, garage=garage)
+    if request.method == 'POST' and form.is_valid():
+        replacement = form.save(commit=False)
+        replacement.garage = garage
+        replacement.save()
+        messages.success(request, 'Part replacement saved.')
+        return redirect('garage-dashboard')
+    return render(request, 'garage/form_page.html', {
+        'form': form, 'page_title': 'Record part replacement',
+        'page_description': 'Track replaced parts, warranty and next replacement date.',
+    })
+
+
+@_garage_staff_required
+def vehicle_reminder_update(request, pk):
+    garage = request.user.userprofile.garage
+    vehicle = get_object_or_404(Vehicle, pk=pk, garage=garage)
+    form = VehicleReminderForm(request.POST or None, instance=vehicle)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, f'Repair reminder updated for {vehicle.license_plate}.')
+        return redirect('garage-dashboard')
+    return render(request, 'garage/form_page.html', {
+        'form': form,
+        'page_title': f'Set repair reminder · {vehicle.license_plate}',
+        'page_description': f'Schedule when {vehicle.make} {vehicle.model} needs its next repair.',
+    })
+
+
+def logout_view(request):
+    logout(request)
+    return redirect('login')

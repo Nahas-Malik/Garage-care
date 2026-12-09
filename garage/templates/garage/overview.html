@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overview | GarageCare</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0b1120;
+      --card: #0e1626;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-blue: rgba(96, 165, 250, 0.35);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #3b82f6;
+      --accent-2: #2563eb;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+    .page-banner {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 36px 24px;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .kicker {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #60a5fa;
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+      max-width: 740px;
+    }
+    .section {
+      padding: 32px 24px 48px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .stat-card strong {
+      display: block;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .stat-card span {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .card p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .info-box {
+      background: var(--card);
+      border: 1px solid var(--border-blue);
+      border-radius: 14px;
+      padding: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .info-box h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .info-box p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .btn {
+      background: var(--accent-2);
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .btn:hover {
+      background: var(--accent);
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 24px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    @media (max-width: 760px) {
+      .stats-grid,
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  {% include 'garage/_nav.html' with active_nav='overview' %}
+
+  <section class="page-banner">
+    <div class="wrap">
+      <p class="kicker">System Overview</p>
+      <h1>How GarageCare Keeps Vehicles on Schedule</h1>
+      <p class="sub">
+        A centralized workspace for managing garage operations, vehicle service dates, odometer checkpoints,
+        and repair costs without scattered spreadsheets or missed maintenance.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <strong>{{ total_garages|default:3 }}</strong>
+          <span>Active Garages</span>
+        </div>
+        <div class="stat-card">
+          <strong>{{ total_vehicles|default:0 }}</strong>
+          <span>Tracked Vehicles</span>
+        </div>
+        <div class="stat-card">
+          <strong>{{ total_services|default:0 }}</strong>
+          <span>Completed Services</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Multi-Garage Operations</h2>
+          <p>Each garage manages its own assigned vehicles, service visits, and replacement parts while keeping records organized per workshop.</p>
+        </div>
+
+        <div class="card">
+          <h2>Proactive Repair Tracking</h2>
+          <p>Upcoming service dates and mileage targets highlight overdue or due-soon vehicles before breakdowns happen on the road.</p>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <div>
+          <h2>Want to see the individual tools?</h2>
+          <p>Check the features page for details on reminders, service logs, part replacements, and roles.</p>
+        </div>
+        <a class="btn" href="{% url 'features' %}">View Features</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">GarageCare Fleet &amp; Service Management Portal · Built with Django</div>
+  </footer>
+</body>
+</html>

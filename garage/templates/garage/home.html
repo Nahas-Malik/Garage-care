@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home | GarageCare Fleet &amp; Service Portal</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0b1120;
+      --card: #0e1626;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-blue: rgba(96, 165, 250, 0.35);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #3b82f6;
+      --accent-2: #2563eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+    .btn-blue {
+      text-decoration: none;
+      background: var(--accent-2);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 11px 20px;
+      border-radius: 10px;
+      display: inline-block;
+    }
+    .btn-blue:hover { background: var(--accent); }
+    .btn-ghost {
+      text-decoration: none;
+      color: var(--text);
+      border: 1px solid var(--border-blue);
+      background: rgba(14, 22, 38, 0.72);
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 11px 18px;
+      border-radius: 10px;
+      display: inline-block;
+    }
+    .btn-ghost:hover {
+      background: var(--card);
+      border-color: #60a5fa;
+    }
+
+    /* Full-Bleed Dark Hero */
+    .hero {
+      position: relative;
+      min-height: 520px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+    .hero-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      opacity: 0.34;
+    }
+    .hero-overlay {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      background: linear-gradient(90deg, rgba(7, 11, 20, 0.95) 0%, rgba(7, 11, 20, 0.78) 58%, rgba(7, 11, 20, 0.45) 100%);
+      padding: 64px 24px;
+    }
+    .hero-eyebrow {
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #60a5fa;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      color: var(--text);
+      font-size: clamp(1.9rem, 4.2vw, 3rem);
+      font-weight: 800;
+      line-height: 1.12;
+      max-width: 720px;
+      margin-bottom: 16px;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 600px;
+      margin-bottom: 26px;
+    }
+    .hero-cta-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+    .hero-stats {
+      display: flex;
+      gap: 32px;
+      flex-wrap: wrap;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .hero-stat strong {
+      display: block;
+      font-size: 1.5rem;
+      color: var(--text);
+    }
+    .hero-stat span {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Quick Navigation Cards */
+    .section {
+      padding: 44px 24px;
+    }
+    .kicker {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #60a5fa;
+      margin-bottom: 6px;
+    }
+    .section-heading {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-bottom: 22px;
+      color: var(--text);
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .nav-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .nav-card h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .nav-card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .card-link {
+      color: #60a5fa;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .card-link:hover {
+      color: #93c5fd;
+      text-decoration: underline;
+    }
+
+    /* CTA Band */
+    .cta-band {
+      padding: 0 24px 48px;
+    }
+    .cta-box {
+      background: var(--card);
+      border: 1px solid var(--border-blue);
+      border-radius: 16px;
+      padding: 28px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .cta-box h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .cta-box p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--surface);
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+    .footer-grid {
+      padding: 36px 24px 28px;
+      display: grid;
+      grid-template-columns: 1.4fr repeat(2, 1fr);
+      gap: 28px;
+    }
+    .footer-brand {
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+    .footer-col h4 {
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+    }
+    .footer-col ul { list-style: none; }
+    .footer-col li {
+      margin-bottom: 7px;
+      font-size: 0.88rem;
+    }
+    .footer-col a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .footer-col a:hover { color: var(--text); }
+    .footer-bottom {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+
+    @media (max-width: 820px) {
+      .grid-3, .footer-grid { grid-template-columns: 1fr; }
+      .hero { min-height: 440px; }
+    }
+  </style>
+</head>
+<body>
+  {% include 'garage/_nav.html' with active_nav='home' %}
+
+  <section class="hero">
+    <img
+      class="hero-bg-img"
+      src="https://images.pexels.com/photos/37360568/pexels-photo-37360568.png?cs=srgb&amp;dl=pexels-ericxon-37360568.jpg&amp;fm=jpg"
+      alt="Blue sports car"
+    >
+    <div class="hero-overlay">
+      <div class="wrap">
+        <p class="hero-eyebrow">Multi-Garage Fleet &amp; Maintenance System</p>
+        <h1>Smart Vehicle Service, Part Tracking &amp; Repair Reminders</h1>
+        <p>
+          GarageCare connects administrators, garage service staff, and vehicle owners in one portal—tracking
+          periodic maintenance, odometer milestones, part warranties, and repair costs across garages.
+        </p>
+        <div class="hero-cta-row">
+          {% if request.user.is_authenticated %}
+            <a class="btn-blue" href="{% url 'role-dashboard' %}">Open My Workspace</a>
+          {% else %}
+            <a class="btn-blue" href="{% url 'portals' %}">Choose Role Portal</a>
+            <a class="btn-ghost" href="{% url 'signup' %}">Register as Vehicle Owner</a>
+          {% endif %}
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <strong>{{ total_garages|default:3 }}</strong>
+            <span>Garages</span>
+          </div>
+          <div class="hero-stat">
+            <strong>{{ total_vehicles|default:0 }}</strong>
+            <span>Vehicles</span>
+          </div>
+          <div class="hero-stat">
+            <strong>{{ total_services|default:0 }}</strong>
+            <span>Services</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <p class="kicker">Explore Portal</p>
+      <h2 class="section-heading">Jump to Any Section</h2>
+      <div class="grid-3">
+        <div class="nav-card">
+          <div>
+            <h3>System Overview</h3>
+            <p>See live garage counts and how multi-garage operations keep vehicle maintenance connected.</p>
+          </div>
+          <a class="card-link" href="{% url 'overview' %}">View Overview →</a>
+        </div>
+
+        <div class="nav-card">
+          <div>
+            <h3>Platform Features</h3>
+            <p>Explore automated service alerts, repair cost logs, part replacement records, and role access.</p>
+          </div>
+          <a class="card-link" href="{% url 'features' %}">View Features →</a>
+        </div>
+
+        <div class="nav-card">
+          <div>
+            <h3>Role Portals</h3>
+            <p>Sign in directly to the System Administrator, Garage Staff, or Vehicle Owner workspace.</p>
+          </div>
+          <a class="card-link" href="{% url 'portals' %}">Open Portals →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band">
+    <div class="wrap">
+      <div class="cta-box">
+        <div>
+          <h2>Ready to Manage Your Fleet?</h2>
+          <p>Access your role dashboard or register a vehicle owner account to track maintenance.</p>
+        </div>
+        <div>
+          {% if request.user.is_authenticated %}
+            <a class="btn-blue" href="{% url 'role-dashboard' %}">Go to Dashboard</a>
+          {% else %}
+            <a class="btn-blue" href="{% url 'login' %}">Sign In to Portal</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap footer-grid">
+      <div>
+        <div class="footer-brand">GARAGECARE</div>
+        <p>Fleet &amp; Service Management Portal built with Django.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Navigation</h4>
+        <ul>
+          <li><a href="{% url 'home' %}">Home</a></li>
+          <li><a href="{% url 'overview' %}">Overview</a></li>
+          <li><a href="{% url 'features' %}">Features</a></li>
+          <li><a href="{% url 'portals' %}">Portals</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Account</h4>
+        <ul>
+          {% if request.user.is_authenticated %}
+            <li><a href="{% url 'role-dashboard' %}">Dashboard</a></li>
+            <li><a href="{% url 'logout' %}">Sign Out</a></li>
+          {% else %}
+            <li><a href="{% url 'login' %}">Sign In</a></li>
+            <li><a href="{% url 'signup' %}">Owner Sign Up</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      GarageCare Fleet &amp; Service Management Portal · Built with Django
+    </div>
+  </footer>
+</body>
+</html>

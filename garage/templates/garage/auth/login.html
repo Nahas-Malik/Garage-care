@@ -4,13 +4,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GarageCare | Vehicle Care & Repair Reminders</title>
+  <title>Sign In | GarageCare</title>
   <style>
     :root {
       --bg: #070b14;
       --panel: #0e1626;
       --panel-2: #131e33;
       --border: rgba(148, 163, 184, 0.16);
+      --border-blue: rgba(96, 165, 250, 0.35);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #3b82f6;
@@ -115,7 +116,22 @@
       justify-content: center;
     }
     .auth-box h2 { font-size: 1.55rem; margin-bottom: 6px; }
-    .auth-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+    .auth-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+    .session-note {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid var(--border-blue);
+      color: #dbeafe;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      margin-bottom: 16px;
+    }
+    .session-note a {
+      color: #93c5fd;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .session-note a:hover { text-decoration: underline; }
     .field { margin-bottom: 16px; }
     .field label {
       display: block;
@@ -162,8 +178,12 @@
       font-size: 0.88rem;
       color: var(--muted);
       text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .auth-foot a { color: #60a5fa; text-decoration: none; font-weight: 600; }
+    .auth-foot a:hover { text-decoration: underline; }
     @media (max-width: 860px) {
       .shell { grid-template-columns: 1fr; }
       .hero { border-right: 0; border-bottom: 1px solid var(--border); padding: 28px; }
@@ -200,12 +220,21 @@
       <h2>Welcome back</h2>
       <p class="auth-sub">Sign in to access your Admin, Garage, or Vehicle Owner workspace.</p>
 
+      {% if request.user.is_authenticated %}
+        <div class="session-note">
+          Currently signed in as <strong>{{ request.user.username }}</strong>. Signing in here switches your active session, or you can <a href="{% url 'logout' %}">sign out</a> first.
+        </div>
+      {% endif %}
+
       {% if form.errors %}
         <div class="error-msg">Invalid username/email or password. Please check your credentials and try again.</div>
       {% endif %}
 
       <form method="post" action="">
         {% csrf_token %}
+        {% if next %}
+          <input type="hidden" name="next" value="{{ next }}">
+        {% endif %}
         <div class="field">
           <label for="id_username">Username or Email</label>
           {{ form.username }}
@@ -218,7 +247,8 @@
       </form>
 
       <div class="auth-foot">
-        New vehicle owner? <a href="{% url 'signup' %}">Create an account</a>
+        <div>New vehicle owner? <a href="{% url 'signup' %}">Create an account</a></div>
+        <div><a href="{% url 'home' %}">← Back to Home</a></div>
       </div>
     </section>
   </div>

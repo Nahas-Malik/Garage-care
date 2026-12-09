@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.contrib.auth.views import LoginView
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -92,13 +93,45 @@ def _build_reminders(vehicles, replacements):
     return reminders
 
 
+def home_view(request):
+    garages = _ensure_three_garages()
+    context = {
+        'total_vehicles': Vehicle.objects.count(),
+        'total_services': ServiceRecord.objects.count(),
+        'total_garages': garages.count(),
+    }
+    return render(request, 'garage/home.html', context)
+
+
+def overview_view(request):
+    garages = _ensure_three_garages()
+    context = {
+        'total_vehicles': Vehicle.objects.count(),
+        'total_services': ServiceRecord.objects.count(),
+        'total_garages': garages.count(),
+    }
+    return render(request, 'garage/overview.html', context)
+
+
+def features_view(request):
+    return render(request, 'garage/features.html')
+
+
+def portals_view(request):
+    return render(request, 'garage/portals.html')
+
+
 class GarageCareLoginView(LoginView):
     template_name = 'garage/auth/login.html'
     authentication_form = GarageCareLoginForm
-    redirect_authenticated_user = True
+    redirect_authenticated_user = False
 
     def get_success_url(self):
-        return reverse_lazy('role-dashboard')
+        return self.get_redirect_url() or reverse_lazy('role-dashboard')
+
+
+def signin_view(request):
+    return render(request, 'garage/auth/signin.html')
 
 
 def signup_view(request):
@@ -111,6 +144,15 @@ def signup_view(request):
         messages.success(request, 'Your vehicle owner account has been created.')
         return redirect('role-dashboard')
     return render(request, 'garage/auth/signup.html', {'form': form})
+
+
+def _is_admin(user):
+    if not user.is_authenticated:
+        return False
+    if user.is_superuser:
+        return True
+    profile = getattr(user, 'userprofile', None)
+    return bool(profile and profile.role == UserProfile.ROLE_ADMIN)
 
 
 def _is_garage_staff(user):
@@ -144,13 +186,16 @@ def role_dashboard(request):
 
 @login_required
 def admin_dashboard(request):
-    if not request.user.is_superuser and not (
-        hasattr(request.user, 'userprofile') and request.user.userprofile.role == UserProfile.ROLE_ADMIN
-    ):
+    if not _is_admin(request.user):
+        messages.warning(request, 'You are signed in with a non-admin account. Sign out to access Admin.')
         return redirect('role-dashboard')
 
     garages = _ensure_three_garages()
     vehicles = Vehicle.objects.all().select_related('garage', 'owner').order_by('-id')
+    owners = User.objects.filter(
+        userprofile__role=UserProfile.ROLE_OWNER,
+        is_superuser=False,
+    ).select_related('userprofile').order_by('username')
     replacements = PartReplacement.objects.all().select_related('vehicle', 'garage')
     services = ServiceRecord.objects.all().select_related('vehicle', 'category')
     reminders = _build_reminders(vehicles, replacements)
@@ -189,6 +234,7 @@ def admin_dashboard(request):
         'service_count': services.count(),
         'reminder_count': len([r for r in reminders if r['status'] in ('Overdue', 'Due Soon')]),
         'vehicles': vehicles[:8],
+        'owners': owners[:20],
         'replacements': replacements[:8],
         'services': services.order_by('-service_date')[:20],
         'reminders': reminders[:15],
@@ -198,8 +244,46 @@ def admin_dashboard(request):
 
 
 @login_required
+def vehicle_delete(request, pk):
+    if not _is_admin(request.user):
+        messages.error(request, 'Only administrators can delete vehicles.')
+        return redirect('role-dashboard')
+
+    if request.method != 'POST':
+        return redirect('admin-dashboard')
+
+    vehicle = get_object_or_404(Vehicle, pk=pk)
+    plate = vehicle.license_plate
+    vehicle.delete()
+    messages.success(request, f'Vehicle {plate} has been deleted.')
+    return redirect('admin-dashboard')
+
+
+@login_required
+def owner_delete(request, pk):
+    if not _is_admin(request.user):
+        messages.error(request, 'Only administrators can delete vehicle owners.')
+        return redirect('role-dashboard')
+
+    if request.method != 'POST':
+        return redirect('admin-dashboard')
+
+    owner_user = get_object_or_404(User, pk=pk, is_superuser=False, is_staff=False)
+    profile = getattr(owner_user, 'userprofile', None)
+    if not profile or profile.role != UserProfile.ROLE_OWNER:
+        messages.error(request, 'Selected user is not a vehicle owner.')
+        return redirect('admin-dashboard')
+
+    username = owner_user.username
+    owner_user.delete()
+    messages.success(request, f'Vehicle owner "{username}" has been deleted.')
+    return redirect('admin-dashboard')
+
+
+@login_required
 def garage_dashboard(request):
     if not _is_garage_staff(request.user):
+        messages.warning(request, 'You are not signed in as assigned garage staff. Sign out to switch accounts.')
         return redirect('role-dashboard')
     _ensure_three_garages()
     garage = request.user.userprofile.garage
@@ -245,6 +329,7 @@ def garage_dashboard(request):
 def owner_dashboard(request):
     profile = getattr(request.user, 'userprofile', None)
     if not profile or profile.role != UserProfile.ROLE_OWNER:
+        messages.warning(request, 'You are not signed in as a vehicle owner. Sign out to switch accounts.')
         return redirect('role-dashboard')
     _ensure_three_garages()
     vehicles = Vehicle.objects.filter(owner=request.user).select_related('garage')

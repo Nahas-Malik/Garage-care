@@ -1,7 +1,12 @@
 from django.contrib import admin
 from django.urls import path
 from garage.auth_views import (
+    home_view,
+    overview_view,
+    features_view,
+    portals_view,
     GarageCareLoginView,
+    signin_view,
     signup_view,
     logout_view,
     role_dashboard,
@@ -12,16 +17,25 @@ from garage.auth_views import (
     service_create,
     replacement_create,
     vehicle_reminder_update,
+    vehicle_delete,
+    owner_delete,
 )
 from garage.views import garage_chatbot_api
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', GarageCareLoginView.as_view(), name='login'),
+    path('', home_view, name='home'),
+    path('overview/', overview_view, name='overview'),
+    path('features/', features_view, name='features'),
+    path('portals/', portals_view, name='portals'),
+    path('login/', GarageCareLoginView.as_view(), name='login'),
+    path('signin/', signin_view, name='signin'),
     path('signup/', signup_view, name='signup'),
     path('logout/', logout_view, name='logout'),
     path('dashboard/', role_dashboard, name='role-dashboard'),
     path('dashboard/admin/', admin_dashboard, name='admin-dashboard'),
+    path('dashboard/admin/vehicles/<int:pk>/delete/', vehicle_delete, name='vehicle-delete'),
+    path('dashboard/admin/owners/<int:pk>/delete/', owner_delete, name='owner-delete'),
     path('dashboard/garage/', garage_dashboard, name='garage-dashboard'),
     path('dashboard/owner/', owner_dashboard, name='owner-dashboard'),
     path('dashboard/garage/vehicles/add/', vehicle_create, name='vehicle-create'),

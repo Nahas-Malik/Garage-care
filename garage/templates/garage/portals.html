@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Role Portals | GarageCare</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0b1120;
+      --card: #0e1626;
+      --card-2: #121d33;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-blue: rgba(96, 165, 250, 0.32);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --muted-2: #cbd5e1;
+      --accent: #3b82f6;
+      --accent-2: #2563eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+      width: 100%;
+    }
+
+    .portal-hero {
+      padding: 44px 0 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .eyebrow {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #60a5fa;
+      margin-bottom: 10px;
+    }
+
+    .portal-hero h1 {
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .portal-hero p {
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .section {
+      padding: 32px 0;
+    }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .role-grid { grid-template-columns: 1fr; }
+    }
+
+    .role-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .role-card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+    }
+
+    .role-card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 14px;
+    }
+
+    .role-points {
+      list-style: none;
+      display: grid;
+      gap: 7px;
+      font-size: 0.85rem;
+      color: var(--muted-2);
+    }
+
+    .role-points li::before {
+      content: "• ";
+      color: #60a5fa;
+      font-weight: 700;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      display: inline-block;
+      text-decoration: none;
+      background: var(--accent-2);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: 8px;
+    }
+
+    .btn-primary:hover { background: var(--accent); }
+
+    .btn-secondary {
+      display: inline-block;
+      text-decoration: none;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: 8px;
+    }
+
+    .btn-secondary:hover { border-color: var(--border-blue); }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-top: 24px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .panel-header h2 {
+      font-size: 1.2rem;
+    }
+
+    .panel-header span {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .flow-grid { grid-template-columns: 1fr; }
+    }
+
+    .flow-step {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .step-num {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #60a5fa;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .flow-step h3 {
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .flow-step p {
+      font-size: 0.87rem;
+      color: var(--muted);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      margin-top: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .info-grid { grid-template-columns: 1fr; }
+    }
+
+    .info-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .info-box h3 {
+      font-size: 1.02rem;
+      margin-bottom: 8px;
+    }
+
+    .info-box p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .branch-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted-2);
+      background: var(--card-2);
+      border: 1px solid var(--border-blue);
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .site-footer {
+      margin-top: auto;
+      border-top: 1px solid var(--border);
+      padding: 22px 24px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .footer-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 16px;
+    }
+
+    .footer-links a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .footer-links a:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+  {% include 'garage/_nav.html' %}
+
+  <section class="portal-hero">
+    <div class="container">
+      <div class="eyebrow">Role-Based Access</div>
+      <h1>Workspaces By Role</h1>
+      <p>Sign in or register to access your portal workspace.</p>
+    </div>
+  </section>
+
+  <main class="section">
+    <div class="container">
+      <div class="role-grid">
+        <article class="role-card">
+          <div>
+            <h2>System Administrator</h2>
+            <p>Monitors fleet activity, reminder statuses, and service analytics across branches in real time.</p>
+            <ul class="role-points">
+              <li>Cross-branch vehicle &amp; service metrics</li>
+              <li>Manage registered vehicles and owners</li>
+              <li>Track overdue, due-soon, and upcoming alerts</li>
+            </ul>
+          </div>
+          <div class="card-actions">
+            <a class="btn-primary" href="{% url 'login' %}">Admin Sign In</a>
+          </div>
+        </article>
+
+        <article class="role-card">
+          <div>
+            <h2>Garage Staff</h2>
+            <p>Registers vehicles, logs service visits, records part replacements, and schedules repair reminders for their garage.</p>
+            <ul class="role-points">
+              <li>Scoped strictly to assigned garage branch</li>
+              <li>Log completed repairs and cost breakdowns</li>
+              <li>Update service mileage &amp; date reminders</li>
+            </ul>
+          </div>
+          <div class="card-actions">
+            <a class="btn-primary" href="{% url 'login' %}">Staff Sign In</a>
+          </div>
+        </article>
+
+        <article class="role-card">
+          <div>
+            <h2>Vehicle Owner</h2>
+            <p>Views personal vehicle status, upcoming service dates, past repair invoices, and active part warranties.</p>
+            <ul class="role-points">
+              <li>View linked vehicles and service records</li>
+              <li>Monitor part replacement &amp; warranty dates</li>
+              <li>Self-service owner account registration</li>
+            </ul>
+          </div>
+          <div class="card-actions">
+            <a class="btn-primary" href="{% url 'login' %}">Owner Sign In</a>
+            <a class="btn-secondary" href="{% url 'signup' %}">Register</a>
+          </div>
+        </article>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>How Portal Sign-In Works</h2>
+          <span>Single login flow with role-aware dashboard redirection</span>
+        </div>
+        <div class="flow-grid">
+          <div class="flow-step">
+            <span class="step-num">Step 01</span>
+            <h3>Authenticate Account</h3>
+            <p>Sign in with your existing credentials or create a vehicle owner account through registration.</p>
+          </div>
+          <div class="flow-step">
+            <span class="step-num">Step 02</span>
+            <h3>Role &amp; Garage Check</h3>
+            <p>GarageCare checks your profile role and assigned branch so data stays organized and isolated.</p>
+          </div>
+          <div class="flow-step">
+            <span class="step-num">Step 03</span>
+            <h3>Open Your Workspace</h3>
+            <p>Land directly on your Admin overview, Garage workspace, or My Vehicles dashboard.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-box">
+          <div>
+            <h3>Active Service Branches</h3>
+            <p>Each branch maintains its own registered vehicles, repair history, and service schedules.</p>
+          </div>
+          <div class="branch-pills">
+            <span class="pill">Greenline</span>
+            <span class="pill">Blueline</span>
+            <span class="pill">Pinkline</span>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <div>
+            <h3>Maintenance &amp; Parts Tracking</h3>
+            <p>Keep track of logged repairs, replaced components, mileage intervals, and upcoming due dates in one place.</p>
+          </div>
+          <div class="card-actions">
+            <a class="btn-secondary" href="{% url 'features' %}">View Features</a>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <div>
+            <h3>Quick Account Actions</h3>
+            <p>Jump straight into credential login or register a new vehicle owner profile to monitor your vehicles.</p>
+          </div>
+          <div class="card-actions">
+            <a class="btn-primary" href="{% url 'login' %}">Go to Login</a>
+            <a class="btn-secondary" href="{% url 'signup' %}">Sign Up</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>GarageCare Fleet &amp; Service Management Portal · Built with Django</span>
+      <div class="footer-links">
+        <a href="{% url 'home' %}">Home</a>
+        <a href="{% url 'overview' %}">Overview</a>
+        <a href="{% url 'features' %}">Features</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+from . import auth_views
 from .views import (
     VehicleViewSet,
     PartViewSet,
@@ -16,6 +17,9 @@ router.register(r'service-categories', ServiceCategoryViewSet, basename='service
 router.register(r'service-records', ServiceRecordViewSet, basename='service-record')
 
 urlpatterns = [
+    path('overview/', auth_views.overview_view, name='overview'),
+    path('features/', auth_views.features_view, name='features'),
+    path('portals/', auth_views.portals_view, name='portals'),
     path('dashboard/', dashboard_view, name='dashboard'),
     path('api/chatbot/', garage_chatbot_api, name='garage-chatbot-api'),
     path('', include(router.urls)),

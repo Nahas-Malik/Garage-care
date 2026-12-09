@@ -209,7 +209,7 @@
       top: 76px;
     }
 
-    /* Stats & Search Bar */
+    /* Stats & Next Repair Alert */
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
@@ -226,44 +226,42 @@
     .stat strong { display: block; font-size: 1.55rem; margin: 5px 0 3px; }
     .stat small { color: var(--muted); font-size: 0.74rem; }
 
-    .search-card {
-      background: var(--card);
-      border: 1px solid var(--border);
+    .alert-card {
+      background: linear-gradient(120deg, rgba(245, 158, 11, 0.14), rgba(14, 22, 38, 0.96) 55%);
+      border: 1px solid rgba(245, 158, 11, 0.35);
       border-radius: 16px;
-      padding: 18px 20px;
+      padding: 16px 20px;
       margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
     }
-    .search-row {
-      display: grid;
-      grid-template-columns: 1.4fr 1fr auto;
-      gap: 12px;
-      margin-top: 12px;
+    .alert-card.ok {
+      background: linear-gradient(120deg, rgba(16, 185, 129, 0.12), rgba(14, 22, 38, 0.96) 55%);
+      border-color: rgba(16, 185, 129, 0.32);
     }
-    .input-ctrl {
-      width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 10px 13px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      outline: none;
+    .alert-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #fbbf24;
+      margin-bottom: 4px;
     }
-    .input-ctrl:focus {
-      border-color: var(--accent);
+    .alert-card.ok .alert-tag {
+      color: #34d399;
     }
-    .btn-search {
-      background: var(--accent-2);
-      color: #fff;
-      border: 0;
-      padding: 10px 20px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
+    .alert-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 3px;
     }
-    .btn-search:hover {
-      background: var(--accent);
+    .alert-meta {
+      color: var(--muted);
+      font-size: 0.84rem;
     }
 
     /* Cards, Charts & Spotlight */
@@ -391,6 +389,21 @@
       font-weight: 600;
     }
     .btn-action:hover { background: var(--accent-2); }
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger:hover {
+      background: var(--bad);
+      color: #fff;
+      border-color: var(--bad);
+    }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td {
@@ -534,7 +547,6 @@
       .portal-grid { grid-template-columns: 1fr; }
       .right-rail { position: static; }
       .viz-grid { grid-template-columns: 1fr; }
-      .search-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -550,9 +562,11 @@
       </a>
 
       <nav class="top-links">
+        <a class="top-link" href="{% url 'home' %}">Home</a>
         <a class="top-link active" href="{% url 'role-dashboard' %}">Overview</a>
         <a class="top-link" href="#reminders">Reminders</a>
         <a class="top-link" href="#vehicles">{% if owner_view %}My Vehicles{% else %}Vehicles{% endif %}</a>
+        {% if garages and not owner_view %}<a class="top-link" href="#owners">Owners</a>{% endif %}
         <a class="top-link" href="#services">Services</a>
         {% if not owner_view %}<a class="top-link" href="#parts">Parts</a>{% endif %}
         {% if request.user.is_superuser or request.user.userprofile.role == 'admin' %}
@@ -591,6 +605,7 @@
         {% if garage_staff_view %}
           <a class="btn-action" href="{% url 'vehicle-create' %}">+ Register Vehicle</a>
           <a class="btn-action" href="{% url 'service-create' %}">+ Log Service</a>
+          <a class="btn-action" href="{% url 'replacement-create' %}">+ Part Replacement</a>
         {% endif %}
         <span class="badge-live">● SYSTEM ACTIVE</span>
       </div>
@@ -630,23 +645,31 @@
           {% endif %}
         </section>
 
-        <section class="search-card">
-          <div class="card-head" style="margin-bottom:4px;">
-            <h2>Quick Filter Vehicles &amp; Plates</h2>
-            <span class="muted" id="filterCount"></span>
-          </div>
-          <p class="muted">Filter rows in the Vehicles &amp; Repair Schedule table by plate, owner, model, or garage.</p>
-          <div class="search-row">
-            <input class="input-ctrl" id="quickSearch" type="text" placeholder="Search plate, make, model, or owner...">
-            <select class="input-ctrl" id="statusFilter">
-              <option value="">All Statuses</option>
-              <option value="due">Due / Overdue</option>
-              <option value="scheduled">Scheduled / Active</option>
-              <option value="not scheduled">Not Scheduled</option>
-            </select>
-            <button class="btn-search" id="resetFilter" type="button">Reset</button>
-          </div>
-        </section>
+        {% if reminders %}
+          {% with first_r=reminders.0 %}
+            <section class="alert-card">
+              <div>
+                <span class="alert-tag">Next Priority Reminder · {{ first_r.status }}</span>
+                <div class="alert-title">{{ first_r.title }} — {{ first_r.vehicle.license_plate }}</div>
+                <div class="alert-meta">
+                  Due: {{ first_r.due_date|date:"d M Y"|default:"No date" }}
+                  {% if first_r.due_km %} · {{ first_r.due_km }} km{% endif %}
+                  {% if first_r.notes %} · {{ first_r.notes }}{% endif %}
+                </div>
+              </div>
+              <a class="pill-link" href="#reminders">View All Reminders</a>
+            </section>
+          {% endwith %}
+        {% else %}
+          <section class="alert-card ok">
+            <div>
+              <span class="alert-tag">All Clear</span>
+              <div class="alert-title">No Pending Repair Reminders</div>
+              <div class="alert-meta">All tracked vehicles are currently up to date with no urgent maintenance alerts.</div>
+            </div>
+            <a class="pill-link" href="#vehicles">View Vehicles</a>
+          </section>
+        {% endif %}
 
         {% if not owner_view and chart_data_json %}
           <section class="viz-grid">
@@ -724,7 +747,7 @@
                     <th>Garage</th>
                     <th>Next Repair</th>
                     <th>Status</th>
-                    {% if garage_staff_view %}<th>Action</th>{% endif %}
+                    {% if garage_staff_view or garages and not owner_view %}<th>Action</th>{% endif %}
                   </tr>
                 </thead>
                 <tbody>
@@ -743,7 +766,7 @@
                         </div>
                       </td>
                       <td>{{ vehicle.license_plate }}</td>
-                      <td>{{ vehicle.owner_name }}</td>
+                      <td>{{ vehicle.owner_name|default:vehicle.owner.username|default:"—" }}</td>
                       <td>{{ vehicle.garage.name|default:"—" }}</td>
                       <td>{{ vehicle.next_service_date|date:"d M Y"|default:"Not set" }}</td>
                       <td><span class="status-pill">{{ vehicle.reminder_status|default:"Not Scheduled" }}</span></td>
@@ -752,6 +775,13 @@
                           <a href="{% url 'vehicle-reminder' vehicle.pk %}" style="color:#60a5fa;text-decoration:none;font-weight:600;">
                             Set Reminder
                           </a>
+                        </td>
+                      {% elif garages and not owner_view %}
+                        <td>
+                          <form method="post" action="{% url 'vehicle-delete' vehicle.pk %}" style="display:inline;" onsubmit="return confirm('Delete vehicle {{ vehicle.license_plate }}?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-danger">Delete</button>
+                          </form>
                         </td>
                       {% endif %}
                     </tr>
@@ -763,6 +793,43 @@
             <p class="empty">No vehicles found yet.</p>
           {% endif %}
         </section>
+
+        {% if garages and not owner_view %}
+          <section class="card" id="owners">
+            <div class="card-head"><h2>Vehicle Owners</h2></div>
+            {% if owners %}
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Username</th>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for o in owners %}
+                      <tr>
+                        <td>{{ o.username }}</td>
+                        <td>{{ o.get_full_name|default:"—" }}</td>
+                        <td>{{ o.email|default:"—" }}</td>
+                        <td>
+                          <form method="post" action="{% url 'owner-delete' o.pk %}" style="display:inline;" onsubmit="return confirm('Delete owner {{ o.username }}?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-danger">Delete</button>
+                          </form>
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="empty">No vehicle owners registered yet.</p>
+            {% endif %}
+          </section>
+        {% endif %}
 
         <section class="card" id="services">
           <div class="card-head"><h2>Service &amp; Repair History</h2></div>
@@ -908,262 +975,201 @@
                   <span class="spec-pill">{{ v.reminder_status|default:"Active" }}</span>
                 </div>
               {% else %}
-                <h3 style="font-size:1.1rem;margin-bottom:4px;">No Vehicle Linked Yet</h3>
-                <p class="muted">Ask garage staff to link your plate to view live service milestones.</p>
+                <h3 style="font-size:1.1rem;margin-bottom:4px;">No Vehicles Assigned</h3>
+                <p class="muted">Once a garage registers your vehicle, live repair and warranty info appears here.</p>
               {% endif %}
             </div>
           {% endwith %}
-        {% endif %}
-
-        {% if garage_staff_view %}
+        {% else %}
           <div class="card" style="margin-bottom:0;">
-            <div class="card-head"><h2>Quick Actions</h2></div>
-            <div class="actions">
-              <a class="btn-action" href="{% url 'vehicle-create' %}">+ Register Vehicle</a>
-              <a class="btn-action" href="{% url 'service-create' %}">+ Record Service</a>
-              <a class="btn-action" href="{% url 'replacement-create' %}">+ Part Replacement</a>
-            </div>
+            <div class="card-head"><h2>Tracked Vehicles</h2></div>
+            {% if vehicles %}
+              {% for v in vehicles|slice:":5" %}
+                <div class="popular-item">
+                  <span class="veh-thumb">
+                    <svg viewBox="0 0 64 28" width="36" height="16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M6 19 C7 14, 11 12, 17 11 L24 6 C28 4, 40 4, 45 6 L52 11 C58 12, 61 14, 62 19 L62 22 L6 22 Z" fill="#3b82f6" stroke="#93c5fd" stroke-width="1.2"/>
+                      <circle cx="18" cy="22" r="4.5" fill="#070b14" stroke="#93c5fd" stroke-width="1.5"/>
+                      <circle cx="48" cy="22" r="4.5" fill="#070b14" stroke="#93c5fd" stroke-width="1.5"/>
+                    </svg>
+                  </span>
+                  <div>
+                    <b style="display:block;font-size:0.9rem;">{{ v.make }} {{ v.model }}</b>
+                    <small class="muted">{{ v.license_plate }} · {{ v.garage.name|default:"—" }}</small>
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <p class="empty">No vehicles tracked yet.</p>
+            {% endif %}
           </div>
         {% endif %}
-
-        <div class="card" style="margin-bottom:0;">
-          <div class="card-head"><h2>Tracked Vehicles</h2></div>
-          {% if vehicles %}
-            {% for item in vehicles|slice:":5" %}
-              <div class="popular-item">
-                <span class="veh-thumb">
-                  <svg viewBox="0 0 64 28" width="38" height="18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M6 19 C7 14, 11 12, 17 11 L24 6 C28 4, 40 4, 45 6 L52 11 C58 12, 61 14, 62 19 L62 22 L6 22 Z" fill="#3b82f6" stroke="#93c5fd" stroke-width="1.2"/>
-                    <circle cx="18" cy="22" r="4.5" fill="#070b14" stroke="#93c5fd" stroke-width="1.5"/>
-                    <circle cx="48" cy="22" r="4.5" fill="#070b14" stroke="#93c5fd" stroke-width="1.5"/>
-                  </svg>
-                </span>
-                <div>
-                  <div style="font-size:0.88rem;font-weight:600;">{{ item.make }} {{ item.model }}</div>
-                  <div class="muted" style="font-size:0.78rem;">{{ item.license_plate }} · {{ item.garage.name|default:"GarageCare" }}</div>
-                </div>
-              </div>
-            {% endfor %}
-          {% else %}
-            <p class="empty">No vehicles tracked yet.</p>
-          {% endif %}
-        </div>
       </aside>
     </div>
   </div>
 
-  <!-- GarageCare Help Chatbot -->
-  <button class="chat-launcher" id="chatToggle" type="button">💬 GarageCare Help</button>
-  <div class="chat-panel" id="chatPanel" aria-live="polite">
+  <!-- Chatbot Launcher & Panel -->
+  <button class="chat-launcher" id="chatLauncher" type="button">💬 Garage Assistant</button>
+  <div class="chat-panel" id="chatPanel">
     <div class="chat-header">
       <span>GarageCare Assistant</span>
-      <button class="chat-close" id="chatClose" type="button" aria-label="Close chat">×</button>
+      <button class="chat-close" id="chatClose" type="button" aria-label="Close">×</button>
     </div>
     <div class="chat-messages" id="chatMessages">
-      <div class="chat-msg bot">Hi {{ request.user.username }}! Ask me about vehicles, reminders, service records, part replacements, or expenses.</div>
+      <div class="chat-msg bot">Ask me about overdue repairs, part replacements, or fleet counts.</div>
     </div>
     <form class="chat-form" id="chatForm">
+      {% csrf_token %}
       <input class="chat-input" id="chatInput" type="text" placeholder="Ask about vehicles or reminders..." autocomplete="off">
       <button class="chat-send" type="submit">Send</button>
     </form>
   </div>
 
-  <script>
-    const searchInput = document.getElementById('quickSearch');
-    const statusSelect = document.getElementById('statusFilter');
-    const resetBtn = document.getElementById('resetFilter');
-    const filterCount = document.getElementById('filterCount');
-    const rows = Array.from(document.querySelectorAll('#vehiclesTable tbody tr'));
+  {% if not owner_view and chart_data_json %}
+    <script>
+      (function() {
+        const raw = {{ chart_data_json|safe }};
+        const palette = [
+          { bg: 'rgba(59, 130, 246, 0.78)', border: '#60a5fa', hex: '#3b82f6' },
+          { bg: 'rgba(16, 185, 129, 0.78)', border: '#34d399', hex: '#10b981' },
+          { bg: 'rgba(245, 158, 11, 0.78)', border: '#fbbf24', hex: '#f59e0b' },
+          { bg: 'rgba(139, 92, 246, 0.78)', border: '#a78bfa', hex: '#8b5cf6' },
+          { bg: 'rgba(244, 63, 94, 0.78)', border: '#fb7185', hex: '#f43f5e' },
+          { bg: 'rgba(6, 182, 212, 0.78)', border: '#22d3ee', hex: '#06b6d4' }
+        ];
 
-    function applyVehicleFilter() {
-      if (!rows.length) return;
-      const q = (searchInput?.value || '').trim().toLowerCase();
-      const st = (statusSelect?.value || '').trim().toLowerCase();
-      let visible = 0;
-
-      rows.forEach((row) => {
-        const textMatch = !q || row.innerText.toLowerCase().includes(q);
-        const rowStatus = (row.dataset.status || '').toLowerCase();
-        let statusMatch = true;
-
-        if (st === 'due') {
-          statusMatch = rowStatus.includes('due') || rowStatus.includes('overdue');
-        } else if (st === 'scheduled') {
-          statusMatch = rowStatus.includes('upcoming') || rowStatus.includes('scheduled') || rowStatus.includes('active');
-        } else if (st) {
-          statusMatch = rowStatus.includes(st);
+        function pickColors(count, offset = 0) {
+          const bg = [];
+          const border = [];
+          const hex = [];
+          for (let i = 0; i < count; i++) {
+            const item = palette[(i + offset) % palette.length];
+            bg.push(item.bg);
+            border.push(item.border);
+            hex.push(item.hex);
+          }
+          return { bg, border, hex };
         }
 
-        const show = textMatch && statusMatch;
-        row.style.display = show ? '' : 'none';
-        if (show) visible += 1;
-      });
+        const barCtx = document.getElementById('barChart');
+        if (barCtx && window.Chart) {
+          const barLabels = raw.bar_labels || [];
+          const vColors = pickColors(barLabels.length, 0);
 
-      if (filterCount) {
-        filterCount.textContent = `Showing ${visible} of ${rows.length}`;
-      }
-    }
-
-    searchInput?.addEventListener('input', applyVehicleFilter);
-    statusSelect?.addEventListener('change', applyVehicleFilter);
-    resetBtn?.addEventListener('click', () => {
-      if (searchInput) searchInput.value = '';
-      if (statusSelect) statusSelect.value = '';
-      applyVehicleFilter();
-    });
-    applyVehicleFilter();
-
-    // Charts
-    {% if not owner_view and chart_data_json %}
-      const rawChartData = JSON.parse('{{ chart_data_json|escapejs }}');
-      const barCtx = document.getElementById('barChart');
-      const donutCtx = document.getElementById('donutChart');
-
-      if (barCtx && typeof Chart !== 'undefined') {
-        new Chart(barCtx, {
-          type: 'bar',
-          data: {
-            labels: rawChartData.bar_labels || [],
-            datasets: [
-              {
-                label: 'Vehicles',
-                data: rawChartData.bar_vehicles || [],
-                backgroundColor: '#3b82f6',
-                borderRadius: 6,
-                barPercentage: 0.72,
-                categoryPercentage: 0.62
-              },
-              {
-                label: 'Services',
-                data: rawChartData.bar_services || [],
-                backgroundColor: '#8b5cf6',
-                borderRadius: 6,
-                barPercentage: 0.72,
-                categoryPercentage: 0.62
+          const datasets = [
+            {
+              label: 'Vehicles',
+              data: raw.bar_vehicles || [],
+              backgroundColor: barLabels.length > 1 && !(raw.bar_services || []).some(v => v > 0) ? vColors.bg : palette[0].bg,
+              borderColor: barLabels.length > 1 && !(raw.bar_services || []).some(v => v > 0) ? vColors.border : palette[0].border,
+              borderWidth: 1,
+              borderRadius: 6
+            }
+          ];
+          if ((raw.bar_services || []).some(v => v > 0)) {
+            datasets.push({
+              label: 'Services',
+              data: raw.bar_services,
+              backgroundColor: palette[1].bg,
+              borderColor: palette[1].border,
+              borderWidth: 1,
+              borderRadius: 6
+            });
+          }
+          new Chart(barCtx, {
+            type: 'bar',
+            data: { labels: barLabels, datasets },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { color: '#cbd5e1' } } },
+              scales: {
+                x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+                y: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(148,163,184,0.1)' } }
               }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-              legend: {
-                position: 'top',
-                labels: { color: '#e2e8f0', usePointStyle: true, padding: 14 }
-              },
-              tooltip: {
-                backgroundColor: '#0f172a',
-                titleColor: '#f8fafc',
-                bodyColor: '#e2e8f0',
-                borderColor: '#334155',
-                borderWidth: 1
-              }
+            }
+          });
+        }
+
+        const donutCtx = document.getElementById('donutChart');
+        if (donutCtx && window.Chart) {
+          const donutLabels = raw.donut_labels || ['Overdue', 'Due Soon', 'Upcoming'];
+          const dColors = pickColors(donutLabels.length, 4);
+
+          new Chart(donutCtx, {
+            type: 'doughnut',
+            data: {
+              labels: donutLabels,
+              datasets: [{
+                data: raw.donut_values || [0, 0, 0],
+                backgroundColor: dColors.hex,
+                borderColor: '#0e1626',
+                borderWidth: 2
+              }]
             },
-            scales: {
-              x: {
-                grid: { display: false },
-                ticks: { color: '#cbd5e1', maxRotation: 0, autoSkip: false }
-              },
-              y: {
-                beginAtZero: true,
-                grid: { color: 'rgba(148, 163, 184, 0.12)' },
-                ticks: { color: '#94a3b8', stepSize: 1, precision: 0 }
-              }
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1' } } }
             }
+          });
+        }
+      })();
+    </script>
+  {% endif %}
+
+  <script>
+    (function() {
+      const launcher = document.getElementById('chatLauncher');
+      const panel = document.getElementById('chatPanel');
+      const closeBtn = document.getElementById('chatClose');
+      const chatForm = document.getElementById('chatForm');
+      const chatInput = document.getElementById('chatInput');
+      const chatMessages = document.getElementById('chatMessages');
+
+      if (launcher && panel) {
+        launcher.addEventListener('click', () => panel.classList.toggle('open'));
+      }
+      if (closeBtn && panel) {
+        closeBtn.addEventListener('click', () => panel.classList.remove('open'));
+      }
+
+      function appendMsg(text, sender) {
+        const div = document.createElement('div');
+        div.className = `chat-msg ${sender}`;
+        div.textContent = text;
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      if (chatForm && chatInput) {
+        chatForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const message = chatInput.value.trim();
+          if (!message) return;
+          appendMsg(message, 'user');
+          chatInput.value = '';
+
+          const csrfEl = chatForm.querySelector('input[name="csrfmiddlewaretoken"]');
+          const csrfToken = csrfEl ? csrfEl.value : '';
+
+          try {
+            const resp = await fetch("{% url 'garage-chatbot-api' %}", {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+              },
+              body: JSON.stringify({ message }),
+            });
+            const data = await resp.json();
+            appendMsg(data.reply || data.response || 'No response received.', 'bot');
+          } catch (err) {
+            appendMsg('Could not reach GarageCare assistant.', 'bot');
           }
         });
       }
-
-      if (donutCtx && typeof Chart !== 'undefined') {
-        const donutVals = rawChartData.donut_values || [0, 0, 0];
-        const hasDonutData = donutVals.some((n) => Number(n) > 0);
-        new Chart(donutCtx, {
-          type: 'doughnut',
-          data: {
-            labels: hasDonutData ? (rawChartData.donut_labels || ['Overdue', 'Due Soon', 'Upcoming']) : ['No Active Reminders'],
-            datasets: [{
-              data: hasDonutData ? donutVals : [1],
-              backgroundColor: hasDonutData ? ['#f43f5e', '#f59e0b', '#10b981'] : ['#1e293b'],
-              borderColor: '#0e1626',
-              borderWidth: 2
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '66%',
-            plugins: {
-              legend: {
-                position: 'bottom',
-                labels: { color: '#cbd5e1', usePointStyle: true, padding: 12 }
-              },
-              tooltip: {
-                enabled: hasDonutData,
-                backgroundColor: '#0f172a',
-                titleColor: '#f8fafc',
-                bodyColor: '#e2e8f0',
-                borderColor: '#334155',
-                borderWidth: 1
-              }
-            }
-          }
-        });
-      }
-    {% endif %}
-
-    // Chatbot Widget
-    function getCookie(name) {
-      const value = `; ${document.cookie}`;
-      const parts = value.split(`; ${name}=`);
-      if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
-      return '';
-    }
-
-    const chatToggle = document.getElementById('chatToggle');
-    const chatPanel = document.getElementById('chatPanel');
-    const chatClose = document.getElementById('chatClose');
-    const chatForm = document.getElementById('chatForm');
-    const chatInput = document.getElementById('chatInput');
-    const chatMessages = document.getElementById('chatMessages');
-
-    function appendChat(text, sender) {
-      if (!chatMessages) return;
-      const div = document.createElement('div');
-      div.className = `chat-msg ${sender}`;
-      div.textContent = text;
-      chatMessages.appendChild(div);
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-    }
-
-    chatToggle?.addEventListener('click', () => {
-      chatPanel?.classList.toggle('open');
-      chatInput?.focus();
-    });
-    chatClose?.addEventListener('click', () => chatPanel?.classList.remove('open'));
-
-    chatForm?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const message = (chatInput?.value || '').trim();
-      if (!message) return;
-      appendChat(message, 'user');
-      chatInput.value = '';
-
-      try {
-        const res = await fetch("{% url 'garage-chatbot-api' %}", {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': getCookie('csrftoken')
-          },
-          body: JSON.stringify({ message })
-        });
-        const data = await res.json();
-        appendChat(data.reply || 'No response received.', 'bot');
-      } catch (err) {
-        appendChat('Could not reach GarageCare Assistant right now.', 'bot');
-      }
-    });
+    })();
   </script>
 </body>
 </html>

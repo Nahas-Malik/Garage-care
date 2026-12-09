@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Features | GarageCare</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0b1120;
+      --card: #0e1626;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-blue: rgba(96, 165, 250, 0.35);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #3b82f6;
+      --accent-2: #2563eb;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+    .page-banner {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 36px 24px;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .kicker {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #60a5fa;
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .section {
+      padding: 32px 24px 48px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .card p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .roles-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .roles-box h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .roles-box p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .btn {
+      background: var(--accent-2);
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .btn:hover {
+      background: var(--accent);
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 24px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    @media (max-width: 760px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  {% include 'garage/_nav.html' with active_nav='features' %}
+
+  <section class="page-banner">
+    <div class="wrap">
+      <p class="kicker">Core Modules</p>
+      <h1>Platform Features</h1>
+      <p class="sub">Simple tools for service reminders, repair logs, part replacements, and role access.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Service Reminders</h2>
+          <p>Track next repair dates and odometer limits so due or overdue vehicles are easy to spot early.</p>
+        </div>
+
+        <div class="card">
+          <h2>Service History &amp; Costs</h2>
+          <p>Log completed visits with categories, notes, and repair costs for every vehicle.</p>
+        </div>
+
+        <div class="card">
+          <h2>Part Replacements</h2>
+          <p>Keep a clear record of replaced parts, garages, costs, and next scheduled replacement dates.</p>
+        </div>
+
+        <div class="card">
+          <h2>Role-Based Portals</h2>
+          <p>Dedicated views for vehicle owners, garage staff, and admins with clean access control.</p>
+        </div>
+      </div>
+
+      <div class="roles-box">
+        <div>
+          <h2>Ready to check your vehicles and schedules?</h2>
+          <p>Head straight to your dashboard to view reminders, services, and fleet records.</p>
+        </div>
+        <a class="btn" href="{% url 'role-dashboard' %}">Go to Dashboard</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">GarageCare Fleet &amp; Service Management Portal · Built with Django</div>
+  </footer>
+</body>
+</html>

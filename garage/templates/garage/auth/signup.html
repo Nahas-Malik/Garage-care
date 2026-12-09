@@ -10,6 +10,7 @@
       --panel: #0e1626;
       --panel-2: #131e33;
       --border: rgba(148, 163, 184, 0.16);
+      --border-blue: rgba(96, 165, 250, 0.35);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #3b82f6;
@@ -55,6 +56,15 @@
     }
     h1 { font-size: 1.5rem; margin-bottom: 6px; }
     .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 22px; }
+    .error-msg {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      margin-bottom: 16px;
+    }
     .field { margin-bottom: 14px; }
     .field label {
       display: block;
@@ -87,13 +97,18 @@
       cursor: pointer;
       margin-top: 8px;
     }
+    .btn:hover { filter: brightness(1.08); }
     .foot {
       margin-top: 18px;
       text-align: center;
       font-size: 0.86rem;
       color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .foot a { color: #60a5fa; text-decoration: none; font-weight: 600; }
+    .foot a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -101,6 +116,10 @@
     <div class="brand"><span class="brand-badge">G</span> GARAGECARE</div>
     <h1>Create owner account</h1>
     <p class="sub">Track your vehicle details, repair history, and upcoming service reminders.</p>
+
+    {% if form.non_field_errors %}
+      <div class="error-msg">{{ form.non_field_errors|striptags }}</div>
+    {% endif %}
 
     <form method="post" action="">
       {% csrf_token %}
@@ -117,7 +136,8 @@
     </form>
 
     <div class="foot">
-      Already have an account? <a href="{% url 'login' %}">Sign in</a>
+      <div>Already have an account? <a href="{% url 'login' %}">Sign in</a></div>
+      <div><a href="{% url 'home' %}">← Back to Home</a></div>
     </div>
   </div>
 </body>

@@ -263,6 +263,20 @@
       color: var(--muted);
       font-size: 0.84rem;
     }
+    .pill-link {
+      background: var(--card-2);
+      border: 1px solid var(--border-blue);
+      color: #93c5fd;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .pill-link:hover {
+      background: var(--accent);
+      color: #fff;
+    }
 
     /* Cards, Charts & Spotlight */
     .card {
@@ -271,6 +285,13 @@
       border-radius: 16px;
       padding: 20px 22px;
       margin-bottom: 20px;
+    }
+    .card-body {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
     }
     .card-head {
       display: flex;
@@ -371,11 +392,6 @@
       place-items: center;
       flex-shrink: 0;
     }
-    .veh-cell {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
 
     /* Actions & Tables */
     .actions { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -387,6 +403,7 @@
       border-radius: 10px;
       font-size: 0.85rem;
       font-weight: 600;
+      white-space: nowrap;
     }
     .btn-action:hover { background: var(--accent-2); }
     .btn-danger {
@@ -417,15 +434,6 @@
       font-size: 0.74rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-    }
-    .status-pill {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 600;
-      background: var(--card-2);
-      border: 1px solid var(--border);
     }
     .empty { color: var(--muted); font-size: 0.88rem; padding: 6px 0; }
     .msg {
@@ -562,16 +570,13 @@
       </a>
 
       <nav class="top-links">
-        <a class="top-link" href="{% url 'home' %}">Home</a>
         <a class="top-link active" href="{% url 'role-dashboard' %}">Overview</a>
-        <a class="top-link" href="#reminders">Reminders</a>
-        <a class="top-link" href="#vehicles">{% if owner_view %}My Vehicles{% else %}Vehicles{% endif %}</a>
-        {% if garages and not owner_view %}<a class="top-link" href="#owners">Owners</a>{% endif %}
-        <a class="top-link" href="#services">Services</a>
-        {% if not owner_view %}<a class="top-link" href="#parts">Parts</a>{% endif %}
-        {% if request.user.is_superuser or request.user.userprofile.role == 'admin' %}
-          <a class="top-link" href="/admin/">Admin</a>
-        {% endif %}
+        <a class="top-link" href="{% url 'reminders-list' %}">Reminders</a>
+        <a class="top-link" href="{% url 'vehicles-list' %}">{% if owner_view %}My Vehicles{% else %}Vehicles{% endif %}</a>
+        {% if garages and not owner_view %}<a class="top-link" href="{% url 'owners-list' %}">Owners</a>{% endif %}
+        <a class="top-link" href="{% url 'services-list' %}">Services</a>
+        {% if not owner_view %}<a class="top-link" href="{% url 'parts-list' %}">Parts</a>{% endif %}
+        <a class="top-link" href="{% url 'billing:invoice_list' %}">Invoices</a>
       </nav>
 
       <div class="top-right">
@@ -608,6 +613,23 @@
           <a class="btn-action" href="{% url 'replacement-create' %}">+ Part Replacement</a>
         {% endif %}
         <span class="badge-live">● SYSTEM ACTIVE</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-body">
+        <div>
+          <p class="eyebrow" style="margin-bottom:4px;">BILLING &amp; INVOICES</p>
+          <div class="muted">
+            Total Invoices: <strong style="color:var(--text);">{{ billing_invoice_count|default:0 }}</strong> &middot;
+            Paid: <strong style="color:#34d399;">{{ billing_paid_count|default:0 }}</strong> &middot;
+            Open / Overdue: <strong style="color:#fbbf24;">{{ billing_open_count|default:0 }}</strong> &middot;
+            Total Billed: <strong style="color:var(--text);">₹{{ billing_total_billed|default:"0.00" }}</strong>
+          </div>
+        </div>
+        <div class="actions">
+          <a class="btn-action" href="{% url 'billing:invoice_list' %}">View Invoices</a>
+        </div>
       </div>
     </section>
 
@@ -650,14 +672,14 @@
             <section class="alert-card">
               <div>
                 <span class="alert-tag">Next Priority Reminder · {{ first_r.status }}</span>
-                <div class="alert-title">{{ first_r.title }} — {{ first_r.vehicle.license_plate }}</div>
+                <div class="alert-title">{{ first_r.title|default:first_r.vehicle }} — {{ first_r.vehicle.license_plate }}</div>
                 <div class="alert-meta">
-                  Due: {{ first_r.due_date|date:"d M Y"|default:"No date" }}
-                  {% if first_r.due_km %} · {{ first_r.due_km }} km{% endif %}
+                  Due: {{ first_r.next_service_date|date:"d M Y"|default:"No date" }}
+                  {% if first_r.next_service_km %} · {{ first_r.next_service_km }} km{% endif %}
                   {% if first_r.notes %} · {{ first_r.notes }}{% endif %}
                 </div>
               </div>
-              <a class="pill-link" href="#reminders">View All Reminders</a>
+              <a class="pill-link" href="{% url 'reminders-list' %}">View All Reminders</a>
             </section>
           {% endwith %}
         {% else %}
@@ -667,7 +689,7 @@
               <div class="alert-title">No Pending Repair Reminders</div>
               <div class="alert-meta">All tracked vehicles are currently up to date with no urgent maintenance alerts.</div>
             </div>
-            <a class="pill-link" href="#vehicles">View Vehicles</a>
+            <a class="pill-link" href="{% url 'vehicles-list' %}">View Vehicles</a>
           </section>
         {% endif %}
 
@@ -699,100 +721,6 @@
             </div>
           </section>
         {% endif %}
-
-        <section class="card" id="reminders">
-          <div class="card-head"><h2>When to Repair — Active Reminders</h2></div>
-          {% if reminders %}
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Status</th>
-                    <th>Reminder</th>
-                    <th>Vehicle</th>
-                    <th>Due Date</th>
-                    <th>Due Odometer</th>
-                    <th>Notes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for r in reminders %}
-                    <tr>
-                      <td><span class="status-pill">{{ r.status }}</span></td>
-                      <td>{{ r.title }}</td>
-                      <td>{{ r.vehicle.license_plate }}</td>
-                      <td>{{ r.due_date|date:"d M Y"|default:"—" }}</td>
-                      <td>{% if r.due_km %}{{ r.due_km }} km{% else %}—{% endif %}</td>
-                      <td>{{ r.notes|default:"—" }}</td>
-                    </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-          {% else %}
-            <p class="empty">No repair reminders set yet. Add a next service date or odometer target on a vehicle or part replacement.</p>
-          {% endif %}
-        </section>
-
-        <section class="card" id="vehicles">
-          <div class="card-head"><h2>{% if owner_view %}My Vehicles{% else %}Vehicles &amp; Repair Schedule{% endif %}</h2></div>
-          {% if vehicles %}
-            <div class="table-wrap">
-              <table id="vehiclesTable">
-                <thead>
-                  <tr>
-                    <th>Vehicle</th>
-                    <th>Plate</th>
-                    <th>Owner</th>
-                    <th>Garage</th>
-                    <th>Next Repair</th>
-                    <th>Status</th>
-                    {% if garage_staff_view or garages and not owner_view %}<th>Action</th>{% endif %}
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for vehicle in vehicles %}
-                    <tr data-status="{{ vehicle.reminder_status|default:'Not Scheduled'|lower }}">
-                      <td>
-                        <div class="veh-cell">
-                          <span class="veh-thumb">
-                            <svg viewBox="0 0 64 28" width="36" height="16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                              <path d="M6 19 C7 14, 11 12, 17 11 L24 6 C28 4, 40 4, 45 6 L52 11 C58 12, 61 14, 62 19 L62 22 L6 22 Z" fill="#3b82f6" stroke="#93c5fd" stroke-width="1.2"/>
-                              <circle cx="18" cy="22" r="4.5" fill="#070b14" stroke="#93c5fd" stroke-width="1.5"/>
-                              <circle cx="48" cy="22" r="4.5" fill="#070b14" stroke="#93c5fd" stroke-width="1.5"/>
-                            </svg>
-                          </span>
-                          <span>{{ vehicle.make }} {{ vehicle.model }}</span>
-                        </div>
-                      </td>
-                      <td>{{ vehicle.license_plate }}</td>
-                      <td>{{ vehicle.owner_name|default:vehicle.owner.username|default:"—" }}</td>
-                      <td>{{ vehicle.garage.name|default:"—" }}</td>
-                      <td>{{ vehicle.next_service_date|date:"d M Y"|default:"Not set" }}</td>
-                      <td><span class="status-pill">{{ vehicle.reminder_status|default:"Not Scheduled" }}</span></td>
-                      {% if garage_staff_view %}
-                        <td>
-                          <a href="{% url 'vehicle-reminder' vehicle.pk %}" style="color:#60a5fa;text-decoration:none;font-weight:600;">
-                            Set Reminder
-                          </a>
-                        </td>
-                      {% elif garages and not owner_view %}
-                        <td>
-                          <form method="post" action="{% url 'vehicle-delete' vehicle.pk %}" style="display:inline;" onsubmit="return confirm('Delete vehicle {{ vehicle.license_plate }}?');">
-                            {% csrf_token %}
-                            <button type="submit" class="btn-danger">Delete</button>
-                          </form>
-                        </td>
-                      {% endif %}
-                    </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-          {% else %}
-            <p class="empty">No vehicles found yet.</p>
-          {% endif %}
-        </section>
 
         {% if garages and not owner_view %}
           <section class="card" id="owners">

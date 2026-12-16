@@ -125,3 +125,76 @@ class PartReplacement(models.Model):
 
     def __str__(self):
         return f"{self.part_name} - {self.vehicle.license_plate}"
+import hashlib
+import secrets
+from datetime import timedelta
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+
+
+class LoginMagicLink(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="magic_links",
+    )
+    token_hash = models.CharField(max_length=64, unique=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    @staticmethod
+    def hash_token(raw_token: str) -> str:
+        return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+    @classmethod
+    def issue_for_user(cls, user, minutes: int = 15):
+        cls.objects.filter(user=user, used_at__isnull=True).update(
+            used_at=timezone.now()
+        )
+        raw_token = secrets.token_urlsafe(32)
+        link = cls.objects.create(
+            user=user,
+            token_hash=cls.hash_token(raw_token),
+            expires_at=timezone.now() + timedelta(minutes=minutes),
+        )
+        return link, raw_token
+
+    @property
+    def is_valid(self) -> bool:
+        return self.used_at is None and timezone.now() < self.expires_at
+
+    def __str__(self):
+        return f"MagicLink for {self.user.username}"
+
+import random
+from datetime import timedelta
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+
+
+class EmailOTP(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='email_otps',
+    )
+    code = models.CharField(max_length=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    is_used = models.BooleanField(default=False)
+
+    def save(self, *args, **kwargs):
+        if not self.code:
+            self.code = f"{random.randint(0, 999999):06d}"
+        if not self.expires_at:
+            self.expires_at = timezone.now() + timedelta(minutes=5)
+        super().save(*args, **kwargs)
+
+    def is_valid(self):
+        return (not self.is_used) and (timezone.now() <= self.expires_at)
+
+    def __str__(self):
+        return f"{self.user.email} - {self.code}"

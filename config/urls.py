@@ -1,5 +1,7 @@
+﻿from garage import auth_views
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from garage.auth_views import (
     home_view,
     overview_view,
@@ -19,8 +21,10 @@ from garage.auth_views import (
     vehicle_reminder_update,
     vehicle_delete,
     owner_delete,
+    RequestOTPView,
+    VerifyOTPView,
 )
-from garage.views import garage_chatbot_api
+from garage.views import garage_chatbot_api, request_magic_link, verify_magic_link
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -32,6 +36,8 @@ urlpatterns = [
     path('signin/', signin_view, name='signin'),
     path('signup/', signup_view, name='signup'),
     path('logout/', logout_view, name='logout'),
+    path('auth/magic-link/', request_magic_link, name='request_magic_link'),
+    path('auth/magic-link/verify/<str:token>/', verify_magic_link, name='verify_magic_link'),
     path('dashboard/', role_dashboard, name='role-dashboard'),
     path('dashboard/admin/', admin_dashboard, name='admin-dashboard'),
     path('dashboard/admin/vehicles/<int:pk>/delete/', vehicle_delete, name='vehicle-delete'),
@@ -43,4 +49,14 @@ urlpatterns = [
     path('dashboard/garage/services/add/', service_create, name='service-create'),
     path('dashboard/garage/replacements/add/', replacement_create, name='replacement-create'),
     path('api/chatbot/', garage_chatbot_api, name='garage-chatbot-api'),
+    path('api/auth/otp/request/', RequestOTPView.as_view(), name='otp-request'),
+    path('api/auth/otp/verify/', VerifyOTPView.as_view(), name='otp-verify'),
+    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('reminders/', auth_views.reminders_view, name='reminders-list'),
+    path('billing/', include('billing.urls')),
+    path('vehicles/', auth_views.vehicles_view, name='vehicles-list'),
+    path('owners/', auth_views.owners_view, name='owners-list'),
+    path('services/', auth_views.services_view, name='services-list'),
+    path('parts/', auth_views.parts_view, name='parts-list'),
 ]

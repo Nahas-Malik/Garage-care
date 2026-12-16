@@ -8,6 +8,7 @@ from .views import (
     ServiceRecordViewSet,
     dashboard_view,
     garage_chatbot_api,
+    reminders_view,
 )
 
 router = DefaultRouter()
@@ -21,6 +22,7 @@ urlpatterns = [
     path('features/', auth_views.features_view, name='features'),
     path('portals/', auth_views.portals_view, name='portals'),
     path('dashboard/', dashboard_view, name='dashboard'),
+    path('reminders/', reminders_view, name='reminders-list'),
     path('api/chatbot/', garage_chatbot_api, name='garage-chatbot-api'),
     path('', include(router.urls)),
 ]

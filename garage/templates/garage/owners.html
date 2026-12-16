@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ dashboard_title|default:"Vehicle Owners" }} | GarageCare</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0b1120;
+      --card: #0e1626;
+      --card-2: #131e33;
+      --border: rgba(148, 163, 184, 0.15);
+      --border-blue: rgba(96, 165, 250, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-2: #2563eb;
+      --bad: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 80% 0%, rgba(59, 130, 246, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .portal-nav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .portal-nav-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .brand-name { font-weight: 700; font-size: 0.96rem; letter-spacing: 0.08em; }
+    .brand-sub { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+    .top-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .top-link {
+      padding: 7px 12px;
+      border-radius: 9px;
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .top-link:hover, .top-link.active { background: var(--card-2); color: #fff; }
+    .top-right { display: flex; align-items: center; gap: 12px; }
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 5px 11px 5px 6px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+    .avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 0.76rem;
+      color: #fff;
+    }
+    .signout-link { color: var(--muted); text-decoration: none; font-size: 0.83rem; font-weight: 500; }
+    .signout-link:hover { color: #fff; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 24px; }
+    .page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .eyebrow {
+      font-size: 0.72rem;
+      letter-spacing: 0.09em;
+      color: #60a5fa;
+      font-weight: 700;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+    .page-head h1 { font-size: 1.45rem; font-weight: 700; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn-action {
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-action:hover { background: var(--accent-2); }
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger:hover {
+      background: var(--bad);
+      color: #fff;
+      border-color: var(--bad);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .empty { color: var(--muted); font-size: 0.88rem; padding: 6px 0; }
+    .msg {
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="portal-nav">
+    <div class="portal-nav-inner">
+      <a class="brand" href="{% url 'role-dashboard' %}">
+        <span class="brand-mark">G</span>
+        <span class="brand-text">
+          <span class="brand-name">GARAGECARE</span>
+          <span class="brand-sub">Fleet &amp; Service Portal</span>
+        </span>
+      </a>
+
+      <nav class="top-links">
+        <a class="top-link" href="{% url 'role-dashboard' %}">Overview</a>
+        <a class="top-link" href="{% url 'reminders-list' %}">Reminders</a>
+        <a class="top-link" href="{% url 'vehicles-list' %}">{% if owner_view %}My Vehicles{% else %}Vehicles{% endif %}</a>
+        {% if garages and not owner_view %}<a class="top-link active" href="{% url 'owners-list' %}">Owners</a>{% endif %}
+        <a class="top-link" href="{% url 'role-dashboard' %}#services">Services</a>
+        {% if not owner_view %}<a class="top-link" href="{% url 'role-dashboard' %}#parts">Parts</a>{% endif %}
+        <a class="top-link" href="{% url 'billing:invoice_list' %}">Invoices</a>
+      </nav>
+
+      <div class="top-right">
+        <div class="user-chip">
+          <span class="avatar">{{ request.user.username|first|upper }}</span>
+          <span>{{ request.user.username }}</span>
+        </div>
+        <a class="signout-link" href="{% url 'logout' %}">Sign out ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Account Directory</p>
+        <h1>Vehicle Owners</h1>
+      </div>
+      <div class="actions">
+        <a class="btn-action" href="{% url 'role-dashboard' %}">← Back to Overview</a>
+      </div>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="msg">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <section class="card">
+      {% if owners %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for o in owners %}
+                <tr>
+                  <td>{{ o.username }}</td>
+                  <td>{{ o.get_full_name|default:"—" }}</td>
+                  <td>{{ o.email|default:"—" }}</td>
+                  <td>
+                    <form method="post" action="{% url 'owner-delete' o.pk %}" style="display:inline;" onsubmit="return confirm('Delete owner {{ o.username }}?');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-danger">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No vehicle owners registered yet.</p>
+      {% endif %}
+    </section>
+  </div>
+</body>
+</html>

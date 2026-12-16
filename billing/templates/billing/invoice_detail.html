@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ invoice.invoice_number }} — GarageCare</title>
+  <style>
+    .page-wrap {
+      max-width: 960px;
+      margin: 32px auto;
+      padding: 0 24px 48px;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .page-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+    .page-sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-pay {
+      background: var(--accent-2);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-pay:hover {
+      background: var(--accent);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .meta-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+    .meta-val {
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border-blue);
+      background: rgba(59, 130, 246, 0.16);
+      color: var(--text);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 12px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    td.amount, th.amount {
+      text-align: right;
+    }
+    tr.total-row td {
+      border-bottom: none;
+      font-weight: 700;
+      font-size: 1.05rem;
+      padding-top: 14px;
+    }
+    .notes-box {
+      color: var(--muted);
+      font-size: 0.92rem;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<body>
+  {% include "garage/_nav.html" %}
+
+  <main class="page-wrap">
+    <div class="top-bar">
+      <div>
+        <h1 class="page-title">{{ invoice.invoice_number }}</h1>
+        <p class="page-sub">Issued on {{ invoice.issued_date }}{% if invoice.due_date %} · Due {{ invoice.due_date }}{% endif %}</p>
+      </div>
+
+      <div class="actions">
+        <span class="badge">{{ invoice.get_status_display }}</span>
+        <a class="btn-dark" href="{% url 'billing:invoice_list' %}">Back to Invoices</a>
+        {% if invoice.status != "PAID" %}
+          <form method="post" action="{% url 'billing:invoice_mark_paid' invoice.pk %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn-pay">Mark Paid</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid-2">
+        <div>
+          <div class="meta-label">Garage</div>
+          <div class="meta-val">{{ invoice.garage }}</div>
+        </div>
+        <div>
+          <div class="meta-label">Vehicle</div>
+          <div class="meta-val">{{ invoice.vehicle }}</div>
+        </div>
+        <div>
+          <div class="meta-label">Service Record</div>
+          <div class="meta-val">{{ invoice.service_record|default:"—" }}</div>
+        </div>
+        <div>
+          <div class="meta-label">Paid Timestamp</div>
+          <div class="meta-val">{{ invoice.paid_at|default:"Not paid yet" }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Charge Breakdown</th>
+            <th class="amount">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Labor</td>
+            <td class="amount">{{ invoice.labor_amount }}</td>
+          </tr>
+          <tr>
+            <td>Parts</td>
+            <td class="amount">{{ invoice.parts_amount }}</td>
+          </tr>
+          <tr>
+            <td>Tax</td>
+            <td class="amount">{{ invoice.tax_amount }}</td>
+          </tr>
+          <tr class="total-row">
+            <td>Total Amount</td>
+            <td class="amount">{{ invoice.total_amount }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="meta-label">Notes</div>
+      <div class="notes-box">{{ invoice.notes|default:"No additional notes." }}</div>
+    </div>
+  </main>
+</body>
+</html>

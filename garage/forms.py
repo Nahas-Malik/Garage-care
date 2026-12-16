@@ -1,3 +1,4 @@
+import re
 from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
@@ -20,7 +21,18 @@ class GarageCareLoginForm(AuthenticationForm):
 
 class OwnerSignUpForm(UserCreationForm):
     email = forms.EmailField(required=True)
-    phone = forms.CharField(max_length=15, required=False)
+    phone = forms.CharField(
+        max_length=10,
+        required=False,
+        widget=forms.TextInput(attrs={
+            'type': 'tel',
+            'inputmode': 'numeric',
+            'pattern': '[0-9]{10}',
+            'maxlength': '10',
+            'placeholder': '10-digit phone number',
+            'oninput': "this.value = this.value.replace(/\\D/g, '').slice(0, 10);",
+        }),
+    )
 
     class Meta:
         model = User
@@ -31,6 +43,15 @@ class OwnerSignUpForm(UserCreationForm):
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError('An account with this email already exists.')
         return email
+
+    def clean_phone(self):
+        raw_phone = (self.cleaned_data.get('phone') or '').strip()
+        if not raw_phone:
+            return ''
+        digits = re.sub(r'\D', '', raw_phone)
+        if len(digits) != 10:
+            raise forms.ValidationError('Phone number must be exactly 10 digits.')
+        return digits
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -111,6 +132,7 @@ class PartReplacementForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['vehicle'].queryset = Vehicle.objects.filter(garage=garage).order_by('license_plate')
 
+
 class VehicleReminderForm(forms.ModelForm):
     class Meta:
         model = Vehicle
@@ -120,4 +142,4 @@ class VehicleReminderForm(forms.ModelForm):
             'next_service_date': forms.DateInput(attrs={'type': 'date'}),
             'next_service_km': forms.NumberInput(attrs={'min': '0', 'placeholder': 'Next repair odometer in km'}),
             'repair_notes': forms.TextInput(attrs={'placeholder': 'e.g. Full service, brake check, oil change'}),
-        }        
+        }

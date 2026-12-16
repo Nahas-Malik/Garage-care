@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoices — GarageCare</title>
+  <style>
+    * { box-sizing: border-box; }
+    .page-wrap {
+      max-width: 1180px;
+      margin: 32px auto;
+      padding: 0 24px 48px;
+    }
+    .page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .page-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .page-sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 4px 0 0;
+    }
+    .summary-card {
+      background: var(--card);
+      border: 1px solid var(--border-blue);
+      border-radius: 10px;
+      padding: 14px 20px;
+      min-width: 200px;
+    }
+    .summary-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .summary-val {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .table-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--surface);
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(59, 130, 246, 0.14);
+      color: var(--text);
+    }
+    .link-btn {
+      color: #60a5fa;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  {% include "garage/_nav.html" %}
+
+  <main class="page-wrap">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Invoices</h1>
+        <p class="page-sub">Service invoices linked to garages and vehicles.</p>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">Total Billed</div>
+        <div class="summary-val">{{ total_billed }}</div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Invoice #</th>
+            <th>Garage</th>
+            <th>Vehicle</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Issued</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inv in invoices %}
+          <tr>
+            <td><strong>{{ inv.invoice_number }}</strong></td>
+            <td>{{ inv.garage }}</td>
+            <td>{{ inv.vehicle }}</td>
+            <td>{{ inv.total_amount }}</td>
+            <td><span class="badge">{{ inv.get_status_display }}</span></td>
+            <td>{{ inv.issued_date }}</td>
+            <td><a class="link-btn" href="{% url 'billing:invoice_detail' inv.pk %}">View</a></td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" style="text-align:center; color: var(--muted); padding: 28px;">No invoices found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,18 +1,26 @@
-import json
+﻿import json
 from datetime import date, timedelta
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib.auth.views import LoginView
+from django.core.mail import send_mail
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from rest_framework import status
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
+from billing.views import get_invoice_dashboard_context
 from .forms import (
     GarageCareLoginForm, OwnerSignUpForm, VehicleForm,
     ServiceRecordForm, PartReplacementForm, VehicleReminderForm,
 )
-from .models import Garage, UserProfile, Vehicle, PartReplacement, ServiceRecord
+from .models import EmailOTP, Garage, UserProfile, Vehicle, PartReplacement, ServiceRecord
 
 THREE_GARAGES = ['Greenline', 'Blueline', 'Pinkline']
 
@@ -239,6 +247,7 @@ def admin_dashboard(request):
         'services': services.order_by('-service_date')[:20],
         'reminders': reminders[:15],
         'chart_data_json': chart_data_json,
+        **get_invoice_dashboard_context(request.user),
     }
     return render(request, 'garage/role_dashboard.html', context)
 
@@ -266,18 +275,37 @@ def owner_delete(request, pk):
         return redirect('role-dashboard')
 
     if request.method != 'POST':
-        return redirect('admin-dashboard')
+        return redirect('owners-list')
 
     owner_user = get_object_or_404(User, pk=pk, is_superuser=False, is_staff=False)
     profile = getattr(owner_user, 'userprofile', None)
     if not profile or profile.role != UserProfile.ROLE_OWNER:
         messages.error(request, 'Selected user is not a vehicle owner.')
-        return redirect('admin-dashboard')
+        return redirect('owners-list')
 
     username = owner_user.username
     owner_user.delete()
     messages.success(request, f'Vehicle owner "{username}" has been deleted.')
-    return redirect('admin-dashboard')
+    return redirect('owners-list')
+
+
+@login_required
+def owners_view(request):
+    if not _is_admin(request.user):
+        messages.warning(request, 'Only administrators can view vehicle owners.')
+        return redirect('role-dashboard')
+
+    garages = _ensure_three_garages()
+    owners = User.objects.filter(
+        userprofile__role=UserProfile.ROLE_OWNER,
+        is_superuser=False,
+    ).select_related('userprofile').order_by('username')
+
+    return render(request, 'garage/owners.html', {
+        'dashboard_title': 'Vehicle owners',
+        'garages': garages,
+        'owners': owners,
+    })
 
 
 @login_required
@@ -322,6 +350,7 @@ def garage_dashboard(request):
         'reminders': reminders[:20],
         'garage_staff_view': True,
         'chart_data_json': chart_data_json,
+        **get_invoice_dashboard_context(request.user),
     })
 
 
@@ -348,6 +377,7 @@ def owner_dashboard(request):
         'services': services.order_by('-service_date')[:30],
         'reminders': reminders[:30],
         'owner_view': True,
+        **get_invoice_dashboard_context(request.user),
     })
 
 
@@ -415,6 +445,246 @@ def vehicle_reminder_update(request, pk):
     })
 
 
+@login_required
+def parts_view(request):
+    _ensure_three_garages()
+    user = request.user
+    profile = getattr(user, 'userprofile', None)
+
+    if _is_admin(user):
+        garages = _ensure_three_garages()
+        replacements = PartReplacement.objects.all().select_related('vehicle', 'garage')
+        context = {
+            'dashboard_title': 'Part replacement history',
+            'garages': garages,
+            'replacements': replacements,
+        }
+    elif _is_garage_staff(user):
+        garage = profile.garage
+        replacements = PartReplacement.objects.filter(
+            Q(garage=garage) | Q(vehicle__garage=garage)
+        ).distinct().select_related('vehicle', 'garage')
+        context = {
+            'dashboard_title': f'{garage.name} parts',
+            'garage': garage,
+            'replacements': replacements,
+            'garage_staff_view': True,
+        }
+    else:
+        messages.warning(request, 'Part replacement history is not available for this account.')
+        return redirect('role-dashboard')
+
+    return render(request, 'garage/parts.html', context)
+
+
+@login_required
+def services_view(request):
+    _ensure_three_garages()
+    user = request.user
+    profile = getattr(user, 'userprofile', None)
+
+    if _is_admin(user):
+        garages = _ensure_three_garages()
+        services = ServiceRecord.objects.all().select_related('vehicle', 'category').order_by('-service_date')
+        context = {
+            'dashboard_title': 'Service & repair history',
+            'garages': garages,
+            'services': services,
+        }
+    elif _is_garage_staff(user):
+        garage = profile.garage
+        services = ServiceRecord.objects.filter(
+            Q(garage=garage) | Q(vehicle__garage=garage)
+        ).distinct().select_related('vehicle', 'category').order_by('-service_date')
+        context = {
+            'dashboard_title': f'{garage.name} services',
+            'garage': garage,
+            'services': services,
+            'garage_staff_view': True,
+        }
+    elif profile and profile.role == UserProfile.ROLE_OWNER:
+        services = ServiceRecord.objects.filter(
+            vehicle__owner=user
+        ).select_related('vehicle', 'garage', 'category').order_by('-service_date')
+        context = {
+            'dashboard_title': 'My service & repair history',
+            'services': services,
+            'owner_view': True,
+        }
+    else:
+        messages.warning(request, 'No role profile assigned for services.')
+        return redirect('role-dashboard')
+
+    return render(request, 'garage/services.html', context)
+
+
+@login_required
+def vehicles_view(request):
+    _ensure_three_garages()
+    user = request.user
+    profile = getattr(user, 'userprofile', None)
+
+    if _is_admin(user):
+        garages = _ensure_three_garages()
+        vehicles = Vehicle.objects.all().select_related('garage', 'owner').order_by('-id')
+        context = {
+            'dashboard_title': 'Vehicles & repair schedule',
+            'garages': garages,
+            'vehicles': vehicles,
+        }
+    elif _is_garage_staff(user):
+        garage = profile.garage
+        vehicles = Vehicle.objects.filter(garage=garage).select_related('owner').order_by('-id')
+        context = {
+            'dashboard_title': f'{garage.name} vehicles',
+            'garage': garage,
+            'vehicles': vehicles,
+            'garage_staff_view': True,
+        }
+    elif profile and profile.role == UserProfile.ROLE_OWNER:
+        vehicles = Vehicle.objects.filter(owner=user).select_related('garage').order_by('-id')
+        context = {
+            'dashboard_title': 'My vehicles',
+            'vehicles': vehicles,
+            'owner_view': True,
+        }
+    else:
+        messages.warning(request, 'No role profile assigned for vehicles.')
+        return redirect('role-dashboard')
+
+    return render(request, 'garage/vehicles.html', context)
+
+
+@login_required
+def reminders_view(request):
+    _ensure_three_garages()
+    user = request.user
+    profile = getattr(user, 'userprofile', None)
+
+    if _is_admin(user):
+        garages = _ensure_three_garages()
+        vehicles = Vehicle.objects.all().select_related('garage', 'owner')
+        replacements = PartReplacement.objects.all().select_related('vehicle', 'garage')
+        reminders = _build_reminders(vehicles, replacements)
+        context = {
+            'dashboard_title': 'Active reminders',
+            'garages': garages,
+            'reminders': reminders,
+        }
+    elif _is_garage_staff(user):
+        garage = profile.garage
+        vehicles = Vehicle.objects.filter(garage=garage).select_related('owner')
+        replacements = PartReplacement.objects.filter(
+            Q(garage=garage) | Q(vehicle__garage=garage)
+        ).distinct().select_related('vehicle', 'garage')
+        reminders = _build_reminders(vehicles, replacements)
+        context = {
+            'dashboard_title': f'{garage.name} reminders',
+            'garage': garage,
+            'reminders': reminders,
+            'garage_staff_view': True,
+        }
+    elif profile and profile.role == UserProfile.ROLE_OWNER:
+        vehicles = Vehicle.objects.filter(owner=user).select_related('garage')
+        replacements = PartReplacement.objects.filter(vehicle__owner=user).select_related('vehicle', 'garage')
+        reminders = _build_reminders(vehicles, replacements)
+        context = {
+            'dashboard_title': 'My repair reminders',
+            'reminders': reminders,
+            'owner_view': True,
+        }
+    else:
+        messages.warning(request, 'No role profile assigned for reminders.')
+        return redirect('role-dashboard')
+
+    return render(request, 'garage/reminders.html', context)
+
+
 def logout_view(request):
     logout(request)
     return redirect('login')
+
+
+class RequestOTPView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = (request.data.get('email') or '').strip().lower()
+        if not email:
+            return Response(
+                {'email': ['This field is required.']},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if not user:
+            return Response(
+                {'detail': 'No active account found with this email.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        EmailOTP.objects.filter(user=user, is_used=False).update(is_used=True)
+        otp_obj = EmailOTP.objects.create(user=user)
+
+        send_mail(
+            subject='Your GarageCare Login OTP',
+            message=f'Your one-time OTP is {otp_obj.code}. It expires in 5 minutes.',
+            from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', None),
+            recipient_list=[user.email],
+            fail_silently=False,
+        )
+
+        return Response(
+            {'detail': 'OTP sent successfully.'},
+            status=status.HTTP_200_OK,
+        )
+
+
+class VerifyOTPView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = (request.data.get('email') or '').strip().lower()
+        code = (request.data.get('otp') or '').strip()
+
+        if not email or not code:
+            return Response(
+                {'detail': 'Both email and otp are required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if not user:
+            return Response(
+                {'detail': 'Invalid email or OTP.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        otp_obj = (
+            EmailOTP.objects.filter(user=user, code=code, is_used=False)
+            .order_by('-created_at')
+            .first()
+        )
+
+        if not otp_obj or not otp_obj.is_valid():
+            return Response(
+                {'detail': 'Invalid or expired OTP.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        otp_obj.is_used = True
+        otp_obj.save(update_fields=['is_used'])
+
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {
+                'access': str(refresh.access_token),
+                'refresh': str(refresh),
+                'user': {
+                    'id': user.id,
+                    'username': user.username,
+                    'email': user.email,
+                },
+            },
+            status=status.HTTP_200_OK,
+        )

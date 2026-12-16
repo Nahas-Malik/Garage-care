@@ -118,6 +118,21 @@ def _get_scoped_querysets(user):
 
 
 @login_required
+def reminders_view(request):
+    role, garages, vehicles, _, _, scope_label = _get_scoped_querysets(request.user)
+    reminders = _build_reminder_items(vehicles)
+
+    context = {
+        "user_role": role,
+        "owner_view": role == "owner",
+        "garages": garages if role == "admin" else None,
+        "reminders": reminders,
+        "scope_label": scope_label,
+    }
+    return render(request, "garage/reminders.html", context)
+
+
+@login_required
 @require_POST
 def garage_chatbot_api(request):
     try:
@@ -323,3 +338,65 @@ def dashboard_view(request):
         "per_garage_expenses": per_garage_expenses,
     }
     return render(request, "garage/dashboard.html", context)
+from django.contrib import messages
+from django.contrib.auth import get_user_model, login
+from django.core.mail import send_mail
+from django.urls import reverse
+from django.utils import timezone
+from .models import LoginMagicLink
+
+
+def request_magic_link(request):
+    from django.shortcuts import redirect
+    User = get_user_model()
+    if request.user.is_authenticated:
+        return redirect("role-dashboard")
+
+    if request.method == "POST":
+        email = request.POST.get("email", "").strip().lower()
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+
+        if user:
+            _, raw_token = LoginMagicLink.issue_for_user(user, minutes=15)
+            path = reverse("verify_magic_link", args=[raw_token])
+            magic_url = request.build_absolute_uri(path)
+            send_mail(
+                subject="Your GarageCare One-Time Sign-In Link",
+                message=(
+                    f"Hello {user.username},\n\n"
+                    f"Use this one-time link to sign in to GarageCare (valid for 15 minutes):\n"
+                    f"{magic_url}\n\n"
+                    f"If you did not request this, you can safely ignore this email."
+                ),
+                from_email=None,
+                recipient_list=[user.email],
+            )
+
+        messages.success(
+            request,
+            "If an active account exists with that email, a one-time sign-in link has been sent.",
+        )
+        return redirect("request_magic_link")
+
+    return render(request, "garage/request_magic_link.html")
+
+
+def verify_magic_link(request, token):
+    from django.shortcuts import redirect
+    token_hash = LoginMagicLink.hash_token(token)
+    link = (
+        LoginMagicLink.objects.select_related("user")
+        .filter(token_hash=token_hash)
+        .first()
+    )
+
+    if not link or not link.is_valid or not link.user.is_active:
+        messages.error(request, "This sign-in link is invalid, already used, or expired.")
+        return redirect("request_magic_link")
+
+    link.used_at = timezone.now()
+    link.save(update_fields=["used_at"])
+
+    login(request, link.user)
+    messages.success(request, f"Welcome back, {link.user.username}!")
+    return redirect("role-dashboard")

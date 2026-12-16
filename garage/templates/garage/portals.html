@@ -68,52 +68,6 @@
       padding: 32px 0;
     }
 
-    .role-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 20px;
-    }
-
-    @media (max-width: 900px) {
-      .role-grid { grid-template-columns: 1fr; }
-    }
-
-    .role-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 20px;
-    }
-
-    .role-card h2 {
-      font-size: 1.15rem;
-      margin-bottom: 10px;
-    }
-
-    .role-card p {
-      color: var(--muted);
-      font-size: 0.92rem;
-      margin-bottom: 14px;
-    }
-
-    .role-points {
-      list-style: none;
-      display: grid;
-      gap: 7px;
-      font-size: 0.85rem;
-      color: var(--muted-2);
-    }
-
-    .role-points li::before {
-      content: "• ";
-      color: #60a5fa;
-      font-weight: 700;
-    }
-
     .card-actions {
       display: flex;
       align-items: center;
@@ -303,54 +257,6 @@
 
   <main class="section">
     <div class="container">
-      <div class="role-grid">
-        <article class="role-card">
-          <div>
-            <h2>System Administrator</h2>
-            <p>Monitors fleet activity, reminder statuses, and service analytics across branches in real time.</p>
-            <ul class="role-points">
-              <li>Cross-branch vehicle &amp; service metrics</li>
-              <li>Manage registered vehicles and owners</li>
-              <li>Track overdue, due-soon, and upcoming alerts</li>
-            </ul>
-          </div>
-          <div class="card-actions">
-            <a class="btn-primary" href="{% url 'login' %}">Admin Sign In</a>
-          </div>
-        </article>
-
-        <article class="role-card">
-          <div>
-            <h2>Garage Staff</h2>
-            <p>Registers vehicles, logs service visits, records part replacements, and schedules repair reminders for their garage.</p>
-            <ul class="role-points">
-              <li>Scoped strictly to assigned garage branch</li>
-              <li>Log completed repairs and cost breakdowns</li>
-              <li>Update service mileage &amp; date reminders</li>
-            </ul>
-          </div>
-          <div class="card-actions">
-            <a class="btn-primary" href="{% url 'login' %}">Staff Sign In</a>
-          </div>
-        </article>
-
-        <article class="role-card">
-          <div>
-            <h2>Vehicle Owner</h2>
-            <p>Views personal vehicle status, upcoming service dates, past repair invoices, and active part warranties.</p>
-            <ul class="role-points">
-              <li>View linked vehicles and service records</li>
-              <li>Monitor part replacement &amp; warranty dates</li>
-              <li>Self-service owner account registration</li>
-            </ul>
-          </div>
-          <div class="card-actions">
-            <a class="btn-primary" href="{% url 'login' %}">Owner Sign In</a>
-            <a class="btn-secondary" href="{% url 'signup' %}">Register</a>
-          </div>
-        </article>
-      </div>
-
       <div class="panel">
         <div class="panel-header">
           <h2>How Portal Sign-In Works</h2>

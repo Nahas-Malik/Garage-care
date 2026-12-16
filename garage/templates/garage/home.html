@@ -9,10 +9,12 @@
       --bg: #070b14;
       --surface: #0b1120;
       --card: #0e1626;
+      --card-2: #121d33;
       --border: rgba(148, 163, 184, 0.18);
       --border-blue: rgba(96, 165, 250, 0.35);
       --text: #f8fafc;
       --muted: #cbd5e1;
+      --dim: #94a3b8;
       --accent: #3b82f6;
       --accent-2: #2563eb;
     }
@@ -20,31 +22,37 @@
     html { scroll-behavior: smooth; }
     body {
       font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 82% 8%, rgba(59, 130, 246, 0.16), transparent 42%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
       line-height: 1.55;
+      display: flex;
+      flex-direction: column;
     }
     .wrap {
       max-width: 1180px;
       margin: 0 auto;
+      width: 100%;
     }
     .btn-blue {
       text-decoration: none;
-      background: var(--accent-2);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #fff;
       font-size: 0.9rem;
       font-weight: 600;
       padding: 11px 20px;
       border-radius: 10px;
       display: inline-block;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
     }
-    .btn-blue:hover { background: var(--accent); }
+    .btn-blue:hover { filter: brightness(1.08); }
     .btn-ghost {
       text-decoration: none;
       color: var(--text);
       border: 1px solid var(--border-blue);
-      background: rgba(14, 22, 38, 0.72);
+      background: rgba(14, 22, 38, 0.78);
       font-size: 0.9rem;
       font-weight: 600;
       padding: 11px 18px;
@@ -59,12 +67,12 @@
     /* Full-Bleed Dark Hero */
     .hero {
       position: relative;
-      min-height: 520px;
+      min-height: 460px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       overflow: hidden;
       display: flex;
-      align-items: center;
+      align-items: stretch;
     }
     .hero-bg-img {
       position: absolute;
@@ -73,14 +81,17 @@
       height: 100%;
       object-fit: cover;
       object-position: center;
-      opacity: 0.34;
+      opacity: 0.32;
     }
     .hero-overlay {
       position: relative;
       z-index: 2;
       width: 100%;
-      background: linear-gradient(90deg, rgba(7, 11, 20, 0.95) 0%, rgba(7, 11, 20, 0.78) 58%, rgba(7, 11, 20, 0.45) 100%);
-      padding: 64px 24px;
+      min-height: 460px;
+      display: flex;
+      align-items: center;
+      background: linear-gradient(90deg, rgba(7, 11, 20, 0.96) 0%, rgba(7, 11, 20, 0.82) 58%, rgba(7, 11, 20, 0.48) 100%);
+      padding: 68px 24px;
     }
     .hero-eyebrow {
       font-size: 0.76rem;
@@ -92,16 +103,16 @@
     }
     .hero h1 {
       color: var(--text);
-      font-size: clamp(1.9rem, 4.2vw, 3rem);
+      font-size: clamp(1.95rem, 4.2vw, 3.05rem);
       font-weight: 800;
       line-height: 1.12;
-      max-width: 720px;
+      max-width: 740px;
       margin-bottom: 16px;
     }
     .hero p {
       color: var(--muted);
       font-size: 1rem;
-      max-width: 600px;
+      max-width: 610px;
       margin-bottom: 26px;
     }
     .hero-cta-row {
@@ -109,30 +120,11 @@
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 32px;
-    }
-    .hero-stats {
-      display: flex;
-      gap: 32px;
-      flex-wrap: wrap;
-      padding-top: 20px;
-      border-top: 1px solid var(--border);
-    }
-    .hero-stat strong {
-      display: block;
-      font-size: 1.5rem;
-      color: var(--text);
-    }
-    .hero-stat span {
-      font-size: 0.78rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
     }
 
-    /* Quick Navigation Cards */
+    /* Sections */
     .section {
-      padding: 44px 24px;
+      padding: 46px 24px;
     }
     .kicker {
       font-size: 0.75rem;
@@ -148,6 +140,44 @@
       margin-bottom: 22px;
       color: var(--text);
     }
+
+    /* Garage Overview Panel */
+    .overview-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .overview-box p {
+      color: var(--muted);
+      font-size: 0.94rem;
+      margin-bottom: 14px;
+    }
+    .overview-list {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+    .overview-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .overview-item strong {
+      display: block;
+      color: var(--text);
+      font-size: 0.93rem;
+      margin-bottom: 2px;
+    }
+
+    /* Cards Grid */
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -162,6 +192,11 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 16px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .nav-card:hover {
+      border-color: var(--border-blue);
+      transform: translateY(-2px);
     }
     .nav-card h3 {
       font-size: 1.08rem;
@@ -186,10 +221,10 @@
 
     /* CTA Band */
     .cta-band {
-      padding: 0 24px 48px;
+      padding: 0 24px 52px;
     }
     .cta-box {
-      background: var(--card);
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.2), var(--card) 60%);
       border: 1px solid var(--border-blue);
       border-radius: 16px;
       padding: 28px 32px;
@@ -211,6 +246,7 @@
 
     /* Footer */
     footer {
+      margin-top: auto;
       background: var(--surface);
       color: var(--muted);
       border-top: 1px solid var(--border);
@@ -218,7 +254,7 @@
     .footer-grid {
       padding: 36px 24px 28px;
       display: grid;
-      grid-template-columns: 1.4fr repeat(2, 1fr);
+      grid-template-columns: 1.4fr repeat(3, 1fr);
       gap: 28px;
     }
     .footer-brand {
@@ -240,6 +276,7 @@
     .footer-col li {
       margin-bottom: 7px;
       font-size: 0.88rem;
+      color: var(--dim);
     }
     .footer-col a {
       color: var(--muted);
@@ -250,12 +287,12 @@
       padding: 16px 24px;
       border-top: 1px solid var(--border);
       font-size: 0.82rem;
-      color: #94a3b8;
+      color: var(--dim);
     }
 
-    @media (max-width: 820px) {
-      .grid-3, .footer-grid { grid-template-columns: 1fr; }
-      .hero { min-height: 440px; }
+    @media (max-width: 900px) {
+      .grid-3, .footer-grid, .overview-box { grid-template-columns: 1fr; }
+      .hero, .hero-overlay { min-height: 400px; }
     }
   </style>
 </head>
@@ -273,35 +310,59 @@
         <p class="hero-eyebrow">Multi-Garage Fleet &amp; Maintenance System</p>
         <h1>Smart Vehicle Service, Part Tracking &amp; Repair Reminders</h1>
         <p>
-          GarageCare connects administrators, garage service staff, and vehicle owners in one portal—tracking
-          periodic maintenance, odometer milestones, part warranties, and repair costs across garages.
+          GarageCare unifies vehicle intake, service logs, part replacement schedules, billing invoices,
+          and maintenance reminders across coordinated service locations.
         </p>
         <div class="hero-cta-row">
           {% if request.user.is_authenticated %}
-            <a class="btn-blue" href="{% url 'role-dashboard' %}">Open My Workspace</a>
+            <a class="btn-blue" href="{% url 'role-dashboard' %}">Open Workspace</a>
+            <a class="btn-ghost" href="{% url 'billing:invoice_list' %}">Invoices</a>
           {% else %}
-            <a class="btn-blue" href="{% url 'portals' %}">Choose Role Portal</a>
-            <a class="btn-ghost" href="{% url 'signup' %}">Register as Vehicle Owner</a>
+            <a class="btn-blue" href="{% url 'signin' %}">Sign In</a>
+            <a class="btn-ghost" href="{% url 'signup' %}">Create Owner Account</a>
           {% endif %}
-        </div>
-        <div class="hero-stats">
-          <div class="hero-stat">
-            <strong>{{ total_garages|default:3 }}</strong>
-            <span>Garages</span>
-          </div>
-          <div class="hero-stat">
-            <strong>{{ total_vehicles|default:0 }}</strong>
-            <span>Vehicles</span>
-          </div>
-          <div class="hero-stat">
-            <strong>{{ total_services|default:0 }}</strong>
-            <span>Services</span>
-          </div>
         </div>
       </div>
     </div>
   </section>
 
+  <!-- Garage Overview -->
+  <section class="section" id="garage-overview">
+    <div class="wrap">
+      <p class="kicker">Garage Overview</p>
+      <h2 class="section-heading">How Our Garage Network Operates</h2>
+      <div class="overview-box">
+        <div>
+          <p>
+            Our garage network is structured around standardized service bays, scheduled preventive care,
+            and clear maintenance histories so every vehicle receives timely attention without missed intervals.
+          </p>
+          <p>
+            Each branch keeps vehicle odometer readings, completed work notes, part replacement dates,
+            service invoices, and upcoming service targets organized in one central system.
+          </p>
+          <a class="card-link" href="{% url 'overview' %}">Read Full System Overview →</a>
+        </div>
+
+        <ul class="overview-list">
+          <li class="overview-item">
+            <strong>Preventive &amp; Scheduled Maintenance</strong>
+            Tracks upcoming repair dates and odometer milestones to catch routine care early.
+          </li>
+          <li class="overview-item">
+            <strong>Part Replacement &amp; Billing Records</strong>
+            Logs replaced components, replacement intervals, itemized service costs, and invoices.
+          </li>
+          <li class="overview-item">
+            <strong>Multi-Branch Coordination</strong>
+            Keeps Greenline, Blueline, and Pinkline garage records consistent across locations.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Navigation Cards -->
   <section class="section">
     <div class="wrap">
       <p class="kicker">Explore Portal</p>
@@ -310,7 +371,7 @@
         <div class="nav-card">
           <div>
             <h3>System Overview</h3>
-            <p>See live garage counts and how multi-garage operations keep vehicle maintenance connected.</p>
+            <p>See how multi-garage operations keep vehicle maintenance, schedules, and records connected.</p>
           </div>
           <a class="card-link" href="{% url 'overview' %}">View Overview →</a>
         </div>
@@ -318,34 +379,39 @@
         <div class="nav-card">
           <div>
             <h3>Platform Features</h3>
-            <p>Explore automated service alerts, repair cost logs, part replacement records, and role access.</p>
+            <p>Explore automated service alerts, repair cost logs, part replacement records, and billing.</p>
           </div>
           <a class="card-link" href="{% url 'features' %}">View Features →</a>
         </div>
 
         <div class="nav-card">
           <div>
-            <h3>Role Portals</h3>
-            <p>Sign in directly to the System Administrator, Garage Staff, or Vehicle Owner workspace.</p>
+            <h3>Billing &amp; Invoices</h3>
+            <p>Review service invoices, payment statuses, and totals scoped to your account role.</p>
           </div>
-          <a class="card-link" href="{% url 'portals' %}">Open Portals →</a>
+          {% if request.user.is_authenticated %}
+            <a class="card-link" href="{% url 'billing:invoice_list' %}">View Invoices →</a>
+          {% else %}
+            <a class="card-link" href="{% url 'signin' %}">Sign In to View Invoices →</a>
+          {% endif %}
         </div>
       </div>
     </div>
   </section>
 
+  <!-- CTA Band -->
   <section class="cta-band">
     <div class="wrap">
       <div class="cta-box">
         <div>
-          <h2>Ready to Manage Your Fleet?</h2>
-          <p>Access your role dashboard or register a vehicle owner account to track maintenance.</p>
+          <h2>Ready to Check Service &amp; Maintenance?</h2>
+          <p>Sign in to your account or open your workspace to review vehicle service status and invoices.</p>
         </div>
         <div>
           {% if request.user.is_authenticated %}
-            <a class="btn-blue" href="{% url 'role-dashboard' %}">Go to Dashboard</a>
+            <a class="btn-blue" href="{% url 'role-dashboard' %}">Open Workspace</a>
           {% else %}
-            <a class="btn-blue" href="{% url 'login' %}">Sign In to Portal</a>
+            <a class="btn-blue" href="{% url 'signin' %}">Sign In to Portal</a>
           {% endif %}
         </div>
       </div>
@@ -356,7 +422,16 @@
     <div class="wrap footer-grid">
       <div>
         <div class="footer-brand">GARAGECARE</div>
-        <p>Fleet &amp; Service Management Portal built with Django.</p>
+        <p>Multi-garage vehicle service, maintenance scheduling, billing, and part tracking platform.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Services</h4>
+        <ul>
+          <li>Periodic &amp; Preventive Servicing</li>
+          <li>Engine Oil &amp; Filter Care</li>
+          <li>Brake &amp; Safety Inspections</li>
+          <li>Part Replacement &amp; Invoices</li>
+        </ul>
       </div>
       <div class="footer-col">
         <h4>Navigation</h4>
@@ -364,18 +439,19 @@
           <li><a href="{% url 'home' %}">Home</a></li>
           <li><a href="{% url 'overview' %}">Overview</a></li>
           <li><a href="{% url 'features' %}">Features</a></li>
-          <li><a href="{% url 'portals' %}">Portals</a></li>
+          {% if request.user.is_authenticated %}
+            <li><a href="{% url 'billing:invoice_list' %}">Invoices</a></li>
+          {% endif %}
         </ul>
       </div>
       <div class="footer-col">
-        <h4>Account</h4>
+        <h4>Portal Access</h4>
         <ul>
           {% if request.user.is_authenticated %}
-            <li><a href="{% url 'role-dashboard' %}">Dashboard</a></li>
+            <li><a href="{% url 'role-dashboard' %}">Workspace</a></li>
             <li><a href="{% url 'logout' %}">Sign Out</a></li>
           {% else %}
-            <li><a href="{% url 'login' %}">Sign In</a></li>
-            <li><a href="{% url 'signup' %}">Owner Sign Up</a></li>
+            <li><a href="{% url 'signin' %}">Sign In</a></li>
           {% endif %}
         </ul>
       </div>
